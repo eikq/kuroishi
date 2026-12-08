@@ -18,7 +18,7 @@
 | **API & Traffic Dashboard** *(Light & Dark)* | Live `tok/s`, TTFT, speculative draft acceptance, VRAM/RAM expert cache hit %, live GPU power & **Estimated Electricity Cost** (`kWh`, `$/hr`, `$/1M tokens`), and 1-click Copy Benchmark |
 | **Agent Sessions Monitor** | Live multi-slot read-only viewer for local Claude Code & coding-agent transcripts with 1-row **Session Summary Strip** (Tokens, Input/Cached/Output, Cache Hit %, Wall & Active Time, Files Changed, Copy Summary), **Tasks**, **Plan**, **Diff**, and inline image previews |
 | **Model Hub** | Curated official `jesdga/*-Basalt` packs, live Hugging Face search, accurate active VRAM/RAM fitment badges, and resumable downloads |
-| **4-Step First-Run Wizard** | Blackwell & CUDA 13 preflight, 1-click cross-platform Basalt install, starter model picker, and client setup snippets |
+| **5-Step Guided Setup Wizard** | Auto-detects your GPU & RAM, installs Basalt + a starter model, asks **what kind of work you want to do**, auto-tunes context size & memory with plain-English explanations, and lets you customize manually with live hardware safety warnings |
 
 <!-- Screenshots: uncomment after committing captures to docs/screenshots/
 | Light Mode — Engine Dashboard & Telemetry | Dark Mode — Agent Sessions Monitor |

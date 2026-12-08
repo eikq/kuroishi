@@ -263,6 +263,28 @@ class TestLiveHttpSecurity(unittest.TestCase):
         status, _, _ = self._req("GET", "/api/claude/image?id=../../windows/win.ini")
         self.assertEqual(status, 404)
 
+    def test_optimizer_validate_endpoint(self) -> None:
+        payload = json.dumps({
+            "mode": "claude_max_think",
+            "config": {"max_context": 1048576, "kv": "int8", "max_running": 1, "vram_reserve_mib": 512},
+        }).encode("utf-8")
+        status, _, raw = self._req(
+            "POST",
+            "/api/optimizer/validate",
+            body=payload,
+            headers={
+                "Origin": f"http://127.0.0.1:{self.port}",
+                "Sec-Fetch-Site": "same-origin",
+                "Content-Type": "application/json",
+            },
+        )
+        self.assertEqual(status, 200)
+        data = json.loads(raw)
+        self.assertTrue(data["ok"])
+        self.assertIn("warnings", data)
+        self.assertIn("plain_explanations", data)
+        self.assertTrue(len(data["plain_explanations"]) >= 5)
+
     def test_hf_token_storage_roundtrip(self) -> None:
         save_hf_token("hf_testtoken123456")
         self.assertEqual(load_hf_token(), "hf_testtoken123456")

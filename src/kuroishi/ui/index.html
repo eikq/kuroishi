@@ -913,10 +913,13 @@
           <div class="hw-grid" id="hwDiagGrid"></div>
         </div>
 
-        <!-- 5 Workload Cards -->
+        <!-- Workload Optimization Modes -->
         <div class="section-title">Workload Optimization Modes</div>
-        <div class="section-desc">Choose a goal below. Kuroishi picks the safest, fastest settings for your graphics card and system memory automatically.</div>
+        <div class="section-desc">Tell Kuroishi Studio what kind of work you want to do. Context size, memory precision, and parallel slots adjust automatically for your GPU and RAM — and you can still override anything below with live safety warnings.</div>
         <div class="workloads-grid" id="workloadsGrid"></div>
+
+        <!-- Live Hardware Safety Warnings & Override Notice -->
+        <div id="settingsManualWarnings" class="cfg-warn-stack" role="status" aria-live="polite"></div>
 
         <!-- Basic Settings -->
         <div class="section-title">Basic Settings</div>
@@ -925,13 +928,14 @@
             <div class="field full">
               <label for="model">Model File (<code>models\*.basalt</code>)</label>
               <select id="model" onchange="syncPreview()"></select>
+              <span class="hint">The local AI model file Basalt will load onto your GPU and system RAM.</span>
             </div>
 
             <div class="field">
               <div class="label-row">
                 <label for="max_context">Context Memory Length</label>
                 <button type="button" class="help-btn sm" interestfor="help-ctx" popovertarget="help-ctx" popovertargetaction="show" aria-label="About context memory length">?</button>
-                <div id="help-ctx" class="help-pop" popover="hint">How much conversation, file history, and tool output the model remembers at once. 256K is ideal for 24 GB graphics cards.</div>
+                <div id="help-ctx" class="help-pop" popover="hint">How much conversation, file history, and tool output the model remembers at once. Auto-sized for your GPU VRAM; pushing higher than recommended shows a live warning above.</div>
               </div>
               <select id="max_context" onchange="syncPreview()">
                 <option value="65536">64K — Fast &amp; Light (65,536 tokens)</option>
@@ -941,12 +945,13 @@
                 <option value="524288">512K — Extra Long (24+ GB solo / 32+ GB)</option>
                 <option value="1048576">1M — Ultra Context (24+ GB solo nvfp4 / 48+ GB int8)</option>
               </select>
+              <span class="hint">How much code &amp; chat history the AI can hold in mind at once. Higher values use more GPU VRAM.</span>
             </div>
 
             <div class="field">
               <label for="port">Local API Port</label>
               <input type="number" id="port" min="1024" max="65535" oninput="syncPreview()" />
-              <span class="hint">Default is 8080 (http://127.0.0.1:8080).</span>
+              <span class="hint">Local address your coding tools connect to — default is 8080 (http://127.0.0.1:8080).</span>
             </div>
 
             <div class="field full">
@@ -1033,14 +1038,22 @@
           </div>
         </div>
 
+        <!-- Plain-English Guide to Current Settings -->
+        <details class="card advanced-drawer plain-explain-drawer" id="settingsPlainDrawer">
+          <summary class="drawer-summary">What Your Current Settings Mean <span class="m-sub" style="margin-left:auto;">Friendly, jargon-free explanation of every auto-tuned value</span></summary>
+          <div style="padding: 0 20px 18px;">
+            <div id="settingsPlainGrid" class="wiz-explain-grid"></div>
+          </div>
+        </details>
+
         <!-- Advanced Engine Tuning Accordion -->
         <details class="card advanced-drawer" id="advancedDrawer">
-          <summary class="drawer-summary">Advanced Engine Tuning <span class="m-sub" style="margin-left:auto;">KV precision, slots, VRAM reserve, alias &amp; CLI preview</span></summary>
+          <summary class="drawer-summary">Advanced Engine Tuning <span class="m-sub" style="margin-left:auto;">Manual overrides with live hardware safety warnings</span></summary>
           <div class="settings-grid">
             <div class="field">
               <label for="alias">API Model Name (--alias)</label>
               <input type="text" id="alias" oninput="syncPreview()" />
-              <span class="hint">Reported by /v1/models (single-model servers accept any requested name like claude-opus-5-5).</span>
+              <span class="hint">Name shown to clients on /v1/models (single-model servers also accept aliases like claude-opus-5-5).</span>
             </div>
 
             <div class="field">
@@ -1057,6 +1070,7 @@
                 <option value="fp8">fp8</option>
                 <option value="fp16">fp16 (Highest VRAM use)</option>
               </select>
+              <span class="hint">How tightly active memory is stored in VRAM. Keep <b>int8</b> for multi-agent; use <b>nvfp4</b> for 1M solo context on 24 GB GPUs.</span>
             </div>
 
             <div class="field">
@@ -1066,25 +1080,27 @@
                 <div id="help-slots" class="help-pop" popover="hint">How many prompts run in parallel. On 24 GB GPUs with v0.7.0 dynamic shared KV pool, <b>2 slots @ 256K</b> gives wider DFlash 2 draft windows (4 rows/slot) and minimal prefill stalls.</div>
               </div>
               <select id="cfgMaxRunning" onchange="syncPreview()">
-                <option value="1">1 slot (Single stream — 256K)</option>
+                <option value="1">1 slot (Single stream — fastest solo / 512K–1M)</option>
                 <option value="2" selected>2 slots (Recommended — 256K Pooled, Best DFlash 2)</option>
                 <option value="3">3 slots</option>
                 <option value="4">4 slots (High concurrency, smaller drafts)</option>
                 <option value="6">6 slots</option>
                 <option value="8">8 slots (Max concurrency)</option>
               </select>
+              <span class="hint">How many agents or chat tabs can think at the exact same moment. Fewer slots = faster single-agent speed.</span>
             </div>
 
             <div class="field">
               <div class="label-row">
                 <label for="cfgPleIo">Per-Layer Embedding I/O (--ple-io)</label>
                 <button type="button" class="help-btn sm" interestfor="help-ple" popovertarget="help-ple" popovertargetaction="show" aria-label="About PLE I/O mode">?</button>
-                <div id="help-ple" class="help-pop" popover="hint"><b>direct</b> (recommended on 32–64 GB RAM) streams PLE from NVMe SSD so ~11 GB RAM stays free for KV conversation caching. <b>ram</b> pins the table in RAM on 96+ GB hosts.</div>
+                <div id="help-ple" class="help-pop" popover="hint"><b>direct</b> (recommended on 32–64 GB RAM multi-agent) streams PLE from NVMe SSD so ~11 GB RAM stays free for KV conversation caching. <b>ram</b> pins the table in RAM for faster solo replies on 48+ GB RAM.</div>
               </div>
               <select id="cfgPleIo" onchange="syncPreview()">
-                <option value="direct" selected>SSD Direct (Recommended — Keeps RAM free for KV Cache)</option>
-                <option value="ram">RAM (~11 GB — Best on 96+ GB RAM hosts)</option>
+                <option value="direct" selected>SSD Direct (Saves ~11 GB RAM — Best for Multi-Agent / ≤32 GB RAM)</option>
+                <option value="ram">System RAM (~11 GB — Faster Solo on 48+ GB RAM)</option>
               </select>
+              <span class="hint">Where Qwen4 keeps its ~11 GB token lookup table. RAM is faster if you have plenty of system memory free.</span>
             </div>
 
             <div class="field">
@@ -1097,8 +1113,9 @@
                 <option value="16384">16,384 tokens (Recommended)</option>
                 <option value="8192">8,192 tokens</option>
                 <option value="auto">auto (25% of output cap)</option>
-                <option value="32768">32,768 tokens</option>
+                <option value="32768">32,768 tokens (Deep Max Thinking)</option>
               </select>
+              <span class="hint">Guaranteed room saved for the final answer after thinking so long outputs never get cut off.</span>
             </div>
 
             <div class="field">
@@ -1113,15 +1130,17 @@
                 <option value="0">0 (Always kept on GPU)</option>
                 <option value="off">off (Text only)</option>
               </select>
+              <span class="hint">Controls how pasted screenshots are processed. <b>dynamic</b> uses 0 idle VRAM until you send an image.</span>
             </div>
 
             <div class="field">
               <div class="label-row">
-                <label for="vram_reserve_mib">Windows VRAM Reserve (MiB)</label>
+                <label for="vram_reserve_mib">Desktop VRAM Reserve (MiB)</label>
                 <button type="button" class="help-btn sm" interestfor="help-res" popovertarget="help-res" popovertargetaction="show" aria-label="About Windows VRAM reserve">?</button>
                 <div id="help-res" class="help-pop" popover="hint">Headroom saved for Windows desktop graphics so local AI never lags your screen or triggers CUDA timeouts. 2048 MiB is recommended on 24 GB laptops.</div>
               </div>
               <input type="number" id="vram_reserve_mib" min="256" max="16384" step="64" oninput="syncPreview()" />
+              <span class="hint">GPU memory kept free for your desktop, browser, and display drivers so the screen stays smooth.</span>
             </div>
 
             <div class="field">
@@ -1131,6 +1150,7 @@
                 <div id="help-conv-mib" class="help-pop" popover="hint">Parks paused subagent KV caches in system RAM (~0.2s restore vs ~16s re-prefill). 8192 MiB recommended on 64 GB RAM; 0 disables.</div>
               </div>
               <input type="number" id="conversation_cache_mib" min="0" max="131072" step="1024" value="8192" oninput="syncPreview()" />
+              <span class="hint">Stores paused chats in system RAM so resuming a task takes ~0.2 seconds instead of re-reading everything.</span>
             </div>
 
             <div class="field">
@@ -1391,7 +1411,7 @@
     </div>
   </dialog>
 
-  <!-- ==================== MODAL: 4-STEP FIRST-RUN SETUP WIZARD ==================== -->
+  <!-- ==================== MODAL: 5-STEP FIRST-RUN SETUP WIZARD ==================== -->
   <dialog id="firstRunWizard" class="modal-dialog wizard-dialog" closedby="any" aria-labelledby="firstRunWizardTitle">
     <div class="modal-head">
       <div class="wiz-brand-head">
@@ -1399,18 +1419,19 @@
           <svg class="ic-sm" aria-hidden="true"><use href="#ic-kuroishi"/></svg>
         </span>
         <div>
-          <h1 id="firstRunWizardTitle">Welcome to Kuroishi (黒石)</h1>
-          <p class="m-sub">4-step setup for local NVIDIA Blackwell inference with Basalt.</p>
+          <h1 id="firstRunWizardTitle">Welcome to Kuroishi Studio (黒石)</h1>
+          <p class="m-sub">5-step guided setup — auto-detects your hardware and tunes everything for the work you want to do.</p>
         </div>
       </div>
       <button type="button" class="icon-btn" onclick="dismissFirstRunWizard()" aria-label="Close setup wizard"><svg class="ic-btn" aria-hidden="true"><use href="#ic-close"/></svg></button>
     </div>
 
     <div class="wiz-stepper" role="tablist" aria-label="Setup steps">
-      <button type="button" class="wiz-step-tab active" id="wizTab1" role="tab" aria-selected="true" onclick="setWizardStep(1)"><span class="wiz-step-num">1</span><span>Preflight</span></button>
-      <button type="button" class="wiz-step-tab" id="wizTab2" role="tab" aria-selected="false" onclick="setWizardStep(2)"><span class="wiz-step-num">2</span><span>Basalt Engine</span></button>
-      <button type="button" class="wiz-step-tab" id="wizTab3" role="tab" aria-selected="false" onclick="setWizardStep(3)"><span class="wiz-step-num">3</span><span>Starter Model</span></button>
-      <button type="button" class="wiz-step-tab" id="wizTab4" role="tab" aria-selected="false" onclick="setWizardStep(4)"><span class="wiz-step-num">4</span><span>Launch &amp; Connect</span></button>
+      <button type="button" class="wiz-step-tab active" id="wizTab1" role="tab" aria-selected="true" onclick="setWizardStep(1)"><span class="wiz-step-num">1</span><span>Hardware</span></button>
+      <button type="button" class="wiz-step-tab" id="wizTab2" role="tab" aria-selected="false" onclick="setWizardStep(2)"><span class="wiz-step-num">2</span><span>Engine</span></button>
+      <button type="button" class="wiz-step-tab" id="wizTab3" role="tab" aria-selected="false" onclick="setWizardStep(3)"><span class="wiz-step-num">3</span><span>Model</span></button>
+      <button type="button" class="wiz-step-tab" id="wizTab4" role="tab" aria-selected="false" onclick="setWizardStep(4)"><span class="wiz-step-num">4</span><span>Your Work</span></button>
+      <button type="button" class="wiz-step-tab" id="wizTab5" role="tab" aria-selected="false" onclick="setWizardStep(5)"><span class="wiz-step-num">5</span><span>Launch</span></button>
     </div>
 
     <div class="modal-body">
@@ -1422,10 +1443,18 @@
             <span id="wizBlackwellWarnText">Basalt executes native NVFP4/MXFP4 kernels for NVIDIA Blackwell GPUs (RTX 50-series, RTX PRO Blackwell, DGX Spark) and does not run on RTX 40/30/20, AMD, or Apple Silicon.</span>
           </div>
         </div>
+        <div class="wiz-hw-banner" id="wizHwBanner" style="display:none;">
+          <div>
+            <strong id="wizHwBannerTitle">Detected PC Hardware</strong>
+            <div class="wiz-hw-sub" id="wizHwBannerSub">Kuroishi Studio uses your detected VRAM and RAM to size context length and caches automatically.</div>
+          </div>
+          <span class="tag ok" id="wizHwBannerTier">Auto-Tuned</span>
+        </div>
         <div class="wiz-section-top">
           <h3>System Preflight Checklist</h3>
           <button type="button" class="btn-pill sm" onclick="refreshPreflight(true)"><svg class="ic-btn" aria-hidden="true"><use href="#ic-refresh"/></svg>Re-check</button>
         </div>
+        <p class="m-sub" style="margin-bottom:10px;">First, we check your graphics card, drivers, and memory so Kuroishi Studio can pick safe, fast settings automatically before downloading anything.</p>
         <div class="wiz-check-list" id="wizPreflightList">
           <div class="m-sub">Running hardware, CUDA 13, driver, and Python checks...</div>
         </div>
@@ -1437,7 +1466,7 @@
           <h3>Basalt Inference Engine</h3>
           <span class="tag" id="wizEngineState">Checking...</span>
         </div>
-        <p class="m-sub" style="margin-bottom:10px;">Link an existing Basalt installation or download the latest official Windows/Linux release directly from <code>jesdga95/basalt</code>.</p>
+        <p class="m-sub" style="margin-bottom:10px;">Basalt is the local engine that runs AI models on your NVIDIA Blackwell GPU. Link an existing folder or click download to install the official release automatically.</p>
         <div id="wizEngineCandidates" class="candidates-list" style="margin-bottom:12px;"></div>
         <div class="wiz-install-box">
           <div>
@@ -1461,13 +1490,111 @@
           <h3>Pick a Starter Model</h3>
           <span class="tag" id="wizModelState">Checking local models...</span>
         </div>
-        <p class="m-sub" style="margin-bottom:10px;">Curated <code>.basalt</code> packs scored against your detected VRAM and system RAM. Downloads are resumable.</p>
+        <p class="m-sub" style="margin-bottom:10px;">Curated <code>.basalt</code> packs scored automatically against your detected VRAM and system RAM. Downloads can be paused and resumed anytime.</p>
         <div id="wizStarterModelsList" class="wiz-models-list"></div>
         <div id="wizDownloadsList" class="downloads-list" style="margin-top:10px;"></div>
       </div>
 
-      <!-- Step 4: Launch & Connect -->
+      <!-- Step 4: Your Work & Auto-Tuning -->
       <div class="wiz-pane" id="wizStep4" style="display:none;">
+        <div class="wiz-section-top">
+          <h3>What kind of work do you want to do?</h3>
+          <span class="tag ok" id="wizWorkHwPill">Auto-Tuned for Your PC</span>
+        </div>
+        <p class="m-sub" style="margin-bottom:10px;">Pick your main goal. Kuroishi Studio automatically adjusts memory length (context size), precision, and speed settings for your exact GPU &amp; RAM.</p>
+
+        <div id="wizWorkGrid" class="wiz-work-grid"></div>
+
+        <div id="wizManualWarnings" class="cfg-warn-stack" role="status" aria-live="polite"></div>
+
+        <div class="wiz-explain-box" id="wizAutoExplainBox">
+          <div class="wiz-section-top" style="margin-bottom:4px;">
+            <h3 id="wizAutoExplainTitle">What Kuroishi Studio Auto-Selected for Your Hardware</h3>
+            <button type="button" class="btn-pill sm" id="wizBtnResetAuto" style="display:none;" onclick="resetToAutoRecommended(true)">Reset to Auto</button>
+          </div>
+          <div class="m-sub" id="wizAutoExplainSub">Plain-English summary of every setting chosen for your GPU and RAM.</div>
+          <div id="wizExplainGrid" class="wiz-explain-grid"></div>
+        </div>
+
+        <details class="wiz-manual-drawer" id="wizManualDrawer">
+          <summary>
+            <span>Customize Manually (Optional — shows live hardware warnings)</span>
+            <span class="m-sub">Context size, KV precision, slots, RAM/SSD I/O</span>
+          </summary>
+          <div class="wiz-manual-body">
+            <p class="m-sub" style="margin-top:10px;">You are always in control. Change any value below and Kuroishi Studio will warn you immediately if it could exceed your GPU VRAM or system RAM.</p>
+            <div class="wiz-manual-grid">
+              <div class="field">
+                <label for="wizManualCtx">Memory Length (Context Size)</label>
+                <select id="wizManualCtx" onchange="onWizardManualChange()">
+                  <option value="65536">64K — Fast &amp; Light</option>
+                  <option value="131072">128K — Balanced</option>
+                  <option value="196608">192K — Extended</option>
+                  <option value="262144">256K — Long Coding</option>
+                  <option value="524288">512K — Extra Long (Solo / 32+ GB)</option>
+                  <option value="1048576">1M — Ultra Context (Solo nvfp4 / 48+ GB)</option>
+                </select>
+                <span class="hint">How much code and chat history the AI remembers at once. Bigger = more VRAM.</span>
+              </div>
+
+              <div class="field">
+                <label for="wizManualKv">Memory Precision (KV Cache)</label>
+                <select id="wizManualKv" onchange="onWizardManualChange()">
+                  <option value="int8">int8 — Full quality &amp; fast (Recommended)</option>
+                  <option value="nvfp4">nvfp4 — Half VRAM for 512K–1M solo</option>
+                  <option value="k8v4">k8v4 — Hybrid 8-bit K / 4-bit V (Solo)</option>
+                  <option value="q4_0">q4_0 — Compact 4-bit (Solo)</option>
+                  <option value="fp8">fp8 — 8-bit floating point</option>
+                  <option value="fp16">fp16 — Uncompressed (2× VRAM)</option>
+                </select>
+                <span class="hint">Use <b>int8</b> normally, or <b>nvfp4</b> to squeeze 1M solo context onto 24 GB VRAM.</span>
+              </div>
+
+              <div class="field">
+                <label for="wizManualSlots">Parallel Workers (Slots)</label>
+                <select id="wizManualSlots" onchange="onWizardManualChange()">
+                  <option value="1">1 slot — Maximum solo speed</option>
+                  <option value="2">2 slots — Best for multi-agent coding</option>
+                  <option value="3">3 slots</option>
+                  <option value="4">4 slots — Multiple chats at once</option>
+                  <option value="6">6 slots</option>
+                  <option value="8">8 slots — High concurrency</option>
+                </select>
+                <span class="hint">How many agents or chat tabs can generate answers at the same time.</span>
+              </div>
+
+              <div class="field">
+                <label for="wizManualPle">Lookup Table Memory (PLE I/O)</label>
+                <select id="wizManualPle" onchange="onWizardManualChange()">
+                  <option value="direct">SSD Direct — Keeps ~11 GB RAM free</option>
+                  <option value="ram">System RAM — Faster solo replies (48+ GB RAM)</option>
+                </select>
+                <span class="hint">RAM is ~35% faster for solo thinking if your PC has 48 GB+ system RAM.</span>
+              </div>
+
+              <div class="field">
+                <label for="wizManualAnswer">Reserved Answer Space</label>
+                <select id="wizManualAnswer" onchange="onWizardManualChange()">
+                  <option value="8192">8,192 tokens (Light chat)</option>
+                  <option value="16384">16,384 tokens (Standard coding)</option>
+                  <option value="32768">32,768 tokens (Max Thinking / long code)</option>
+                  <option value="auto">Auto (25% of cap)</option>
+                </select>
+                <span class="hint">Room guaranteed for the final answer so deep thinking never cuts off code.</span>
+              </div>
+
+              <div class="field">
+                <label for="wizManualReserve">Desktop Safety Buffer (MiB)</label>
+                <input type="number" id="wizManualReserve" min="256" max="16384" step="64" value="2048" oninput="onWizardManualChange()" />
+                <span class="hint">VRAM kept free so your screen and browser never stutter (2048 MiB recommended on Windows).</span>
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- Step 5: Launch & Connect -->
+      <div class="wiz-pane" id="wizStep5" style="display:none;">
         <div class="wiz-launch-card">
           <div>
             <div class="wiz-install-title" id="wizPresetName">Recommended Workload Preset</div>
@@ -1494,7 +1621,7 @@
             <pre class="code-pre" id="wizConnCode"></pre>
           </div>
         </div>
-        <p class="legal-disclaimer" style="margin-top:10px;">Local API runs strictly on <code>127.0.0.1</code>. Kuroishi (MIT) is an independent community companion for <code>jesdga95/basalt</code> — unaffiliated with Basalt, Anthropic, or NVIDIA.</p>
+        <p class="legal-disclaimer" style="margin-top:10px;">Local API runs strictly on <code>127.0.0.1</code>. Kuroishi Studio (MIT) is an independent community companion for <code>jesdga95/basalt</code> — unaffiliated with Basalt, Anthropic, or NVIDIA.</p>
       </div>
     </div>
 

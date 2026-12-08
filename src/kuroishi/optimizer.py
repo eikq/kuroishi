@@ -10,6 +10,7 @@ WORKLOAD_MODES: List[Dict[str, Any]] = [
         "name": "Claude Code",
         "short": "Claude Code",
         "badge": "Recommended",
+        "best_for": "Everyday coding & single-agent tasks",
         "tagline": "Smooth everyday coding in Claude Code with fast replies and long file memory.",
     },
     {
@@ -17,6 +18,7 @@ WORKLOAD_MODES: List[Dict[str, Any]] = [
         "name": "Claude Code Ultra",
         "short": "Claude Ultra",
         "badge": "Multi-Agent",
+        "best_for": "Parallel multi-agent workflows & big refactors",
         "tagline": "Unlocks Claude Code Ultracode workflows and multi-agent tasks locally without running out of memory.",
     },
     {
@@ -24,6 +26,7 @@ WORKLOAD_MODES: List[Dict[str, Any]] = [
         "name": "Max Thinking (Solo)",
         "short": "Max Think",
         "badge": "512K–1M",
+        "best_for": "Hard bugs, deep architecture & giant codebases",
         "tagline": "Maximum single-agent thinking (--effort max) and huge 512K–1M context without Ultracode multi-agent queues.",
     },
     {
@@ -31,6 +34,7 @@ WORKLOAD_MODES: List[Dict[str, Any]] = [
         "name": "Coding Agents",
         "short": "Coding Agents",
         "badge": "IDE Tools",
+        "best_for": "Codex CLI, Cline, Roo Code & Aider",
         "tagline": "Snappy tool-calling and multi-file editing tuned for Codex CLI, Cline, Roo Code, and Aider.",
     },
     {
@@ -38,6 +42,7 @@ WORKLOAD_MODES: List[Dict[str, Any]] = [
         "name": "Web & Multi-Chat",
         "short": "Multi-Chat",
         "badge": "Multiple Chats",
+        "best_for": "Open WebUI, Cherry Studio & parallel chat tabs",
         "tagline": "Run several chats at once in Open WebUI, Cherry Studio, or Basalt's built-in chat page.",
     },
     {
@@ -45,6 +50,7 @@ WORKLOAD_MODES: List[Dict[str, Any]] = [
         "name": "Background Mode",
         "short": "Background",
         "badge": "Game Safe",
+        "best_for": "Light AI chat while gaming, rendering, or editing video",
         "tagline": "Leaves generous graphics headroom so you can chat while gaming, rendering in Blender, or editing video.",
     },
 ]
@@ -472,6 +478,7 @@ def recommend_flags(
         "summary": summary,
         "reasons": reasons,
         "tips": tips,
+        "plain_explanations": build_friendly_explanations(flags, hw),
         "hardware_snapshot": {
             "gpu_name": gpu_label,
             "vram_total_gib": round(vram_gb, 2),
@@ -481,12 +488,391 @@ def recommend_flags(
     }
 
 
+def _fmt_ctx_tokens(max_context: int) -> str:
+    if max_context >= 1048576:
+        return "1M tokens"
+    return f"{max_context // 1024}K tokens"
+
+
+def build_friendly_explanations(flags: Dict[str, Any], hw: Dict[str, Any]) -> List[Dict[str, str]]:
+    """Return plain-English explanations of what each key engine setting does for this hardware."""
+    vram_gb = _effective_vram_gb(hw)
+    ram_gb = _effective_ram_gb(hw)
+    gpu_label = hw.get("gpu_name") or f"{vram_gb:.0f} GB GPU"
+
+    ctx = int(flags.get("max_context") or 262144)
+    kv = str(flags.get("kv") or "int8").strip().lower()
+    slots = int(flags.get("max_running") or 1)
+    ple_io = str(flags.get("ple_io") or "direct").strip().lower()
+    ans = str(flags.get("answer_room") or "16384").strip()
+    conv_mib = int(flags.get("conversation_cache_mib") or 0)
+    disk_mib = int(flags.get("conversation_cache_disk_mib") or 0)
+    reserve_mib = int(flags.get("vram_reserve_mib") or 2048)
+
+    kv_why = {
+        "int8": "Full quality and fast speed on Blackwell GPUs — safe for both solo and parallel agents.",
+        "nvfp4": "4-bit memory compression cuts KV VRAM roughly in half so giant 512K–1M solo chats fit on 24 GB GPUs.",
+        "q4_0": "Compact 4-bit memory compression for very long solo sessions.",
+        "k8v4": "Keeps exact 8-bit keys with 4-bit values to stretch solo context length.",
+        "fp8": "8-bit floating-point KV cache.",
+        "fp16": "Uncompressed 16-bit KV cache — uses about 2× more VRAM than int8.",
+    }.get(kv, f"Using {kv} KV precision.")
+
+    ple_why = (
+        f"Keeps Qwen4's ~11 GB lookup table in your {ram_gb:.0f} GB RAM for noticeably faster solo replies."
+        if ple_io == "ram"
+        else f"Streams lookup tables from your NVMe SSD so ~11 GB of your {ram_gb:.0f} GB RAM stays free for apps and chat caching."
+    )
+
+    cache_parts = []
+    if conv_mib > 0:
+        cache_parts.append(f"{_ram_kv_badge(conv_mib)} RAM")
+    if disk_mib > 0:
+        cache_parts.append(f"{_ram_kv_badge(disk_mib)} SSD")
+    cache_disp = " + ".join(cache_parts) if cache_parts else "Off"
+
+    return [
+        {
+            "key": "max_context",
+            "label": "Memory Length (Context)",
+            "value": _fmt_ctx_tokens(ctx),
+            "simple_meaning": "How much code, files, and chat history the AI can remember at once.",
+            "why_picked": f"Sized for {gpu_label} ({vram_gb:.0f} GB VRAM) so you get maximum memory without crashing.",
+        },
+        {
+            "key": "kv",
+            "label": "Memory Precision (KV Cache)",
+            "value": kv,
+            "simple_meaning": "How tightly the AI stores its active conversation memory on your GPU.",
+            "why_picked": kv_why,
+        },
+        {
+            "key": "max_running",
+            "label": "Parallel Workers (Slots)",
+            "value": f"{slots} slot" + ("" if slots == 1 else "s"),
+            "simple_meaning": "How many agents or chat tabs can generate answers at the exact same moment.",
+            "why_picked": (
+                "1 slot dedicates full GPU speed and widest speculative drafting to one agent."
+                if slots == 1
+                else f"Lets up to {slots} agents or chat tabs run side-by-side in a shared dynamic VRAM pool."
+            ),
+        },
+        {
+            "key": "ple_io",
+            "label": "Fast Lookup Table (PLE)",
+            "value": "System RAM" if ple_io == "ram" else "SSD Direct",
+            "simple_meaning": "Where Qwen4 keeps its large token lookup table while replying.",
+            "why_picked": ple_why,
+        },
+        {
+            "key": "answer_room",
+            "label": "Reserved Answer Space",
+            "value": f"{int(ans) // 1024}K tokens" if ans.isdigit() and int(ans) >= 1024 else ans,
+            "simple_meaning": "Guaranteed room saved for the final code or answer after internal thinking.",
+            "why_picked": "Prevents deep reasoning chains from cutting off before finishing your code.",
+        },
+        {
+            "key": "conversation_cache_mib",
+            "label": "Paused Session Cache",
+            "value": cache_disp,
+            "simple_meaning": "Saves paused chats in RAM/SSD so switching tasks resumes in ~0.2s instead of re-reading.",
+            "why_picked": (
+                "Disabled in light background mode to keep system RAM completely free."
+                if not cache_parts
+                else f"Balanced for your {ram_gb:.0f} GB RAM so paused tasks resume almost instantly."
+            ),
+        },
+        {
+            "key": "vram_reserve_mib",
+            "label": "Desktop Safety Buffer",
+            "value": f"{reserve_mib} MiB",
+            "simple_meaning": "GPU memory kept free for your screen, browser, and other apps.",
+            "why_picked": "Stops your screen from stuttering or timing out while the AI runs locally.",
+        },
+    ]
+
+
+_COMPARED_OVERRIDE_FIELDS = (
+    "max_context",
+    "kv",
+    "max_running",
+    "ple_io",
+    "answer_room",
+    "vision",
+    "vram_reserve_mib",
+    "conversation_cache_mib",
+    "conversation_cache_disk_mib",
+    "vram_elastic",
+    "resident_experts",
+)
+
+
+def evaluate_config_warnings(
+    cfg: Dict[str, Any],
+    hw: Dict[str, Any],
+    mode: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Validate manual or preset settings against detected GPU VRAM, system RAM, and OS.
+
+    Users are always allowed to keep manual overrides; this returns clear, plain-English
+    warnings plus one-click safe values so they know the trade-offs up front.
+    """
+    mode_id = str(mode or cfg.get("workload_mode") or "claude_balanced").strip()
+    rec = recommend_flags(
+        mode_id,
+        hw,
+        selected_model=str(cfg.get("model") or "") or None,
+        ultracode_model=str(cfg.get("ultracode_model") or "claude-opus-5-5"),
+    )
+    rec_flags = rec["flags"]
+    vram_gb = _effective_vram_gb(hw)
+    ram_gb = _effective_ram_gb(hw)
+    is_win = bool(hw.get("is_windows", True))
+    gpu_label = hw.get("gpu_name") or f"{vram_gb:.0f} GB GPU"
+
+    def _int(key: str, default: int) -> int:
+        try:
+            return int(cfg.get(key, default))
+        except (TypeError, ValueError):
+            return default
+
+    ctx = _int("max_context", rec_flags["max_context"])
+    kv = str(cfg.get("kv") or rec_flags["kv"]).strip().lower()
+    slots = _int("max_running", rec_flags["max_running"])
+    ple_io = str(cfg.get("ple_io") or rec_flags["ple_io"]).strip().lower()
+    reserve_mib = _int("vram_reserve_mib", rec_flags["vram_reserve_mib"])
+    conv_mib = _int("conversation_cache_mib", rec_flags["conversation_cache_mib"])
+    disk_mib = _int("conversation_cache_disk_mib", rec_flags["conversation_cache_disk_mib"])
+    resident_experts = bool(cfg.get("resident_experts", rec_flags["resident_experts"]))
+    vram_elastic = bool(cfg.get("vram_elastic", rec_flags["vram_elastic"]))
+    answer_room = str(cfg.get("answer_room") or rec_flags["answer_room"]).strip()
+    vision = str(cfg.get("vision") or rec_flags["vision"]).strip().lower()
+
+    effective = {
+        "max_context": ctx,
+        "kv": kv,
+        "max_running": slots,
+        "ple_io": ple_io,
+        "answer_room": answer_room,
+        "vision": vision,
+        "vram_reserve_mib": reserve_mib,
+        "conversation_cache_mib": conv_mib,
+        "conversation_cache_disk_mib": disk_mib,
+        "vram_elastic": vram_elastic,
+        "resident_experts": resident_experts,
+    }
+
+    custom_fields: List[str] = []
+    for k in _COMPARED_OVERRIDE_FIELDS:
+        cur_v = effective[k]
+        rec_v = rec_flags.get(k)
+        if isinstance(rec_v, str):
+            if str(cur_v).strip().lower() != rec_v.strip().lower():
+                custom_fields.append(k)
+        elif cur_v != rec_v:
+            custom_fields.append(k)
+
+    warnings: List[Dict[str, Any]] = []
+    compact_kv = kv in ("nvfp4", "q4_0", "k8v4")
+
+    # 1. Context window vs VRAM & KV precision
+    if ctx >= 1048576 and not compact_kv and vram_gb < 45.0:
+        if vram_gb >= 20.0 and slots == 1:
+            warnings.append(
+                {
+                    "severity": "warn",
+                    "field": "max_context",
+                    "title": f"1M context with {kv} KV is tight for {vram_gb:.0f} GB VRAM",
+                    "message": (
+                        f"At 1,048,576 tokens, {kv} KV memory usually requires 48 GB+ VRAM and may slow down "
+                        f"or run out of GPU memory on {gpu_label}. Switch KV Precision to nvfp4 for 1M solo mode, "
+                        f"or use 512K lossless int8."
+                    ),
+                    "suggestion": "Switch KV to nvfp4 (keeps 1M) or drop context to 512K",
+                    "fix_field": "kv",
+                    "fix_value": "nvfp4",
+                }
+            )
+        else:
+            warnings.append(
+                {
+                    "severity": "error",
+                    "field": "max_context",
+                    "title": f"1M context exceeds safe memory for {vram_gb:.0f} GB VRAM",
+                    "message": (
+                        f"1M context with {kv} KV and {slots} slot(s) is very likely to run out of GPU memory on "
+                        f"{gpu_label}. Recommended context for this preset is {_fmt_ctx_tokens(rec_flags['max_context'])}."
+                    ),
+                    "suggestion": f"Use {_fmt_ctx_tokens(rec_flags['max_context'])}",
+                    "fix_field": "max_context",
+                    "fix_value": rec_flags["max_context"],
+                }
+            )
+    elif ctx >= 524288 and vram_gb < 20.0:
+        warnings.append(
+            {
+                "severity": "warn",
+                "field": "max_context",
+                "title": f"{ctx // 1024}K context may run out of VRAM on {vram_gb:.0f} GB GPUs",
+                "message": (
+                    f"{gpu_label} has {vram_gb:.0f} GB VRAM. Context sizes of 512K+ leave very little room for model "
+                    f"weights and can trigger out-of-memory errors."
+                ),
+                "suggestion": f"Use {_fmt_ctx_tokens(rec_flags['max_context'])}",
+                "fix_field": "max_context",
+                "fix_value": rec_flags["max_context"],
+            }
+        )
+    elif ctx >= 524288 and slots > 1 and vram_gb < 45.0:
+        warnings.append(
+            {
+                "severity": "warn",
+                "field": "max_running",
+                "title": f"{slots} parallel slots at {ctx // 1024}K context splits VRAM heavily",
+                "message": (
+                    f"512K–1M context works best with 1 solo slot on {vram_gb:.0f} GB VRAM. Running {slots} slots at once "
+                    f"can cause long queue stalls or out-of-memory errors."
+                ),
+                "suggestion": "Use 1 slot for 512K–1M (or 256K for multi-slot)",
+                "fix_field": "max_running",
+                "fix_value": 1,
+            }
+        )
+
+    # 2. Compact 4-bit KV with multi-slot
+    if compact_kv and slots > 1:
+        warnings.append(
+            {
+                "severity": "warn",
+                "field": "kv",
+                "title": f"KV '{kv}' is designed for 1 solo slot",
+                "message": (
+                    f"4-bit / hybrid KV modes ({kv}) run at full speed on 1 slot, but multi-slot ({slots} slots) "
+                    f"batched attention works best with int8 KV."
+                ),
+                "suggestion": "Switch KV Precision to int8",
+                "fix_field": "kv",
+                "fix_value": "int8",
+            }
+        )
+
+    # 3. FP16 KV warning
+    if kv == "fp16":
+        warnings.append(
+            {
+                "severity": "warn",
+                "field": "kv",
+                "title": "fp16 KV uses ~2× more GPU memory than int8",
+                "message": (
+                    "fp16 doubles KV cache VRAM usage with minimal quality difference compared to int8 on Blackwell GPUs."
+                ),
+                "suggestion": "Switch KV Precision to int8",
+                "fix_field": "kv",
+                "fix_value": "int8",
+            }
+        )
+
+    # 4. System RAM pressure: PLE in RAM + RAM conversation cache
+    if ple_io == "ram" and ram_gb < 44.0:
+        warnings.append(
+            {
+                "severity": "warn",
+                "field": "ple_io",
+                "title": f"RAM PLE (~11 GB) is tight on {ram_gb:.0f} GB system RAM",
+                "message": (
+                    f"Keeping Qwen4's lookup table in RAM uses ~11 GB on top of model weights and your OS. "
+                    f"SSD Direct keeps your {ram_gb:.0f} GB PC responsive."
+                ),
+                "suggestion": "Switch PLE I/O to SSD Direct",
+                "fix_field": "ple_io",
+                "fix_value": "direct",
+            }
+        )
+    elif ple_io == "ram" and conv_mib >= 8192 and ram_gb <= 68.0:
+        warnings.append(
+            {
+                "severity": "warn",
+                "field": "ple_io",
+                "title": f"RAM PLE + {_ram_kv_badge(conv_mib)} RAM KV cache may crowd {ram_gb:.0f} GB RAM",
+                "message": (
+                    f"Pinning ~11 GB PLE in RAM alongside a {_ram_kv_badge(conv_mib)} RAM conversation cache leaves "
+                    f"less headroom for browsers and IDEs. Either drop RAM cache to 4096 MiB (solo) or use SSD Direct."
+                ),
+                "suggestion": "Switch PLE I/O to SSD Direct",
+                "fix_field": "ple_io",
+                "fix_value": "direct",
+            }
+        )
+
+    if conv_mib > 0 and (conv_mib / 1024.0) > (ram_gb * 0.40):
+        safe_conv = rec_flags["conversation_cache_mib"]
+        warnings.append(
+            {
+                "severity": "warn",
+                "field": "conversation_cache_mib",
+                "title": f"RAM Conversation Cache ({_ram_kv_badge(conv_mib)}) is very large for {ram_gb:.0f} GB RAM",
+                "message": (
+                    f"Allocating over 40% of total RAM to paused chats can cause OS paging and freezes."
+                ),
+                "suggestion": f"Set RAM Cache to {safe_conv} MiB",
+                "fix_field": "conversation_cache_mib",
+                "fix_value": safe_conv,
+            }
+        )
+
+    # 5. Low Windows VRAM reserve
+    if is_win and reserve_mib < 1024:
+        warnings.append(
+            {
+                "severity": "warn",
+                "field": "vram_reserve_mib",
+                "title": f"Low Windows VRAM reserve ({reserve_mib} MiB)",
+                "message": (
+                    "Leaving under 1024 MiB for Windows desktop compositing can cause screen stutter, browser crashes, "
+                    "or NVIDIA driver timeouts during heavy generation."
+                ),
+                "suggestion": f"Set VRAM Reserve to {rec_flags['vram_reserve_mib']} MiB",
+                "fix_field": "vram_reserve_mib",
+                "fix_value": rec_flags["vram_reserve_mib"],
+            }
+        )
+
+    # 6. Resident experts on <= 44 GB VRAM
+    if resident_experts and vram_gb < 45.0:
+        warnings.append(
+            {
+                "severity": "error",
+                "field": "resident_experts",
+                "title": "Force --resident-experts will likely OOM on this GPU",
+                "message": (
+                    f"Forcing all MoE experts into VRAM on a {vram_gb:.0f} GB GPU leaves no room for KV cache on "
+                    f"35B+ packs. Uncheck it so Basalt automatically caches hot experts."
+                ),
+                "suggestion": "Disable --resident-experts",
+                "fix_field": "resident_experts",
+                "fix_value": False,
+            }
+        )
+
+    return {
+        "ok": True,
+        "mode": rec["mode"],
+        "mode_name": rec["meta"]["name"],
+        "is_custom": len(custom_fields) > 0,
+        "custom_fields": custom_fields,
+        "recommended_flags": rec_flags,
+        "warnings": warnings,
+        "hardware_summary": f"{gpu_label} · {vram_gb:.0f} GB VRAM · {ram_gb:.0f} GB RAM",
+        "plain_explanations": build_friendly_explanations(effective, hw),
+    }
+
+
 def recommend_all(
     hw: Dict[str, Any],
     selected_model: Optional[str] = None,
     ultracode_model: str = "claude-opus-5-5",
 ) -> Dict[str, Any]:
-    """Return recommendations for all 5 workload modes keyed by mode id."""
+    """Return recommendations for all workload modes keyed by mode id."""
     return {
         m["id"]: recommend_flags(
             m["id"], hw, selected_model=selected_model, ultracode_model=ultracode_model

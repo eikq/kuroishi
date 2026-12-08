@@ -12,7 +12,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-Write-Host "Installing Kuroishi..." -ForegroundColor Cyan
+Write-Host "Installing Kuroishi Studio..." -ForegroundColor Cyan
 
 # Locate Python 3.10+
 $pythonCmd = $null
@@ -41,7 +41,8 @@ if (Get-Command uv -ErrorAction SilentlyContinue) {
     & uv tool install --force "git+$RepoUrl"
     if ($LASTEXITCODE -eq 0) {
         & kuroishi --install-desktop
-        Write-Host "Kuroishi installed! Launch with: kuroishi" -ForegroundColor Green
+        Write-Host "Kuroishi Studio installed! Launching the 5-step Guided Setup Wizard..." -ForegroundColor Green
+        Write-Host "  (Auto-detects your GPU & RAM, asks what kind of work you want to do, and tunes context size safely.)" -ForegroundColor Gray
         if (-not $NoLaunch) { Start-Process kuroishi }
         exit 0
     }
@@ -52,7 +53,8 @@ if (Get-Command pipx -ErrorAction SilentlyContinue) {
     & pipx install --force "git+$RepoUrl"
     if ($LASTEXITCODE -eq 0) {
         & kuroishi --install-desktop
-        Write-Host "Kuroishi installed! Launch with: kuroishi" -ForegroundColor Green
+        Write-Host "Kuroishi Studio installed! Launching the 5-step Guided Setup Wizard..." -ForegroundColor Green
+        Write-Host "  (Auto-detects your GPU & RAM, asks what kind of work you want to do, and tunes context size safely.)" -ForegroundColor Gray
         if (-not $NoLaunch) { Start-Process kuroishi }
         exit 0
     }
@@ -80,7 +82,8 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 & $venvPy -m kuroishi --install-desktop
-Write-Host "Kuroishi installed cleanly!" -ForegroundColor Green
+Write-Host "Kuroishi Studio installed cleanly! Launching the 5-step Guided Setup Wizard..." -ForegroundColor Green
+Write-Host "  (Auto-detects your GPU & RAM, asks what kind of work you want to do, and tunes context size safely.)" -ForegroundColor Gray
 if (-not $NoLaunch) {
     $runner = if (Test-Path $venvPyw) { $venvPyw } else { $venvPy }
     Start-Process -FilePath $runner -ArgumentList "-m", "kuroishi"

@@ -49,6 +49,10 @@ let latestPreflight = null;
 let wizardCurrentStep = 1;
 let wizardConnectTab = "claude";
 let wizardAutoOpened = false;
+let wizardWorkChosen = false;
+let latestValidation = null;
+let validateConfigTimer = null;
+let wizardManualSaveTimer = null;
 
 function applyTheme(theme, persist) {
   const next = theme === "light" ? "light" : "dark";
@@ -494,6 +498,185 @@ function syncPreview() {
 
   renderCodeTabs();
   renderCodeBody();
+  scheduleConfigValidation();
+}
+
+/* ==================== LIVE HARDWARE VALIDATION & PLAIN EXPLANATIONS ==================== */
+function renderPlainExplanationsHtml(items) {
+  if (!Array.isArray(items) || !items.length) {
+    return `<div class="m-sub">Hardware settings summary will appear once hardware scan completes.</div>`;
+  }
+  return items
+    .map(
+      (it) => `<div class="wiz-explain-item">
+        <div class="wiz-explain-head">
+          <span class="wiz-explain-label">${escapeHtml(it.label || it.key || "")}</span>
+          <span class="wiz-explain-val">${escapeHtml(it.value || "")}</span>
+        </div>
+        <div class="wiz-explain-meaning">${escapeHtml(it.simple_meaning || "")}</div>
+        <div class="wiz-explain-why">${escapeHtml(it.why_picked || "")}</div>
+      </div>`
+    )
+    .join("");
+}
+
+function _encodeFixValue(v) {
+  return encodeURIComponent(JSON.stringify(v));
+}
+
+function renderConfigWarningsHtml(valRes, fromWizard) {
+  if (!valRes || !valRes.ok) return "";
+  const warns = Array.isArray(valRes.warnings) ? valRes.warnings : [];
+  const isCustom = Boolean(valRes.is_custom);
+  const fw = fromWizard ? "true" : "false";
+  const parts = [];
+
+  warns.forEach((w) => {
+    const sevCls = w.severity === "error" ? "sev-error" : "sev-warn";
+    const fixBtn =
+      w.fix_field !== undefined && w.fix_value !== undefined
+        ? `<button type="button" class="btn-pill sm primary" onclick="applySafeWarningFix('${escapeHtml(
+            w.fix_field
+          )}', '${_encodeFixValue(w.fix_value)}', ${fw})">Apply Safe Value</button>`
+        : "";
+    parts.push(`<div class="cfg-warn-card ${sevCls}">
+      <div class="cfg-warn-copy">
+        <div class="cfg-warn-title">${escapeHtml(w.title || "Hardware warning")}</div>
+        <div class="cfg-warn-msg">${escapeHtml(w.message || "")}</div>
+      </div>
+      <div class="cfg-warn-actions">
+        ${fixBtn}
+      </div>
+    </div>`);
+  });
+
+  if (isCustom) {
+    const modeName = valRes.mode_name || "Recommended";
+    const count = (valRes.custom_fields || []).length;
+    const note = warns.length
+      ? "You can still keep your manual choices, or reset to auto-tuned values for your PC."
+      : `Manual override active (${count} setting${count === 1 ? "" : "s"} changed from ${modeName} auto-preset) — looks safe for ${valRes.hardware_summary || "your PC"}.`;
+    parts.push(`<div class="cfg-warn-card sev-custom">
+      <div class="cfg-warn-copy">
+        <div class="cfg-warn-title">Custom Manual Settings Active</div>
+        <div class="cfg-warn-msg">${escapeHtml(note)}</div>
+      </div>
+      <div class="cfg-warn-actions">
+        <button type="button" class="btn-pill sm" onclick="resetToAutoRecommended(${fw})">Reset to Auto-Recommended</button>
+      </div>
+    </div>`);
+  }
+  return parts.join("");
+}
+
+function applyValidationResult(valRes) {
+  if (!valRes || !valRes.ok) return;
+  latestValidation = valRes;
+  const setWarnEl = document.getElementById("settingsManualWarnings");
+  if (setWarnEl) setWarnEl.innerHTML = renderConfigWarningsHtml(valRes, false);
+
+  const setPlainEl = document.getElementById("settingsPlainGrid");
+  if (setPlainEl) setPlainEl.innerHTML = renderPlainExplanationsHtml(valRes.plain_explanations);
+
+  const wizWarnEl = document.getElementById("wizManualWarnings");
+  if (wizWarnEl) wizWarnEl.innerHTML = renderConfigWarningsHtml(valRes, true);
+
+  const wizExplainEl = document.getElementById("wizExplainGrid");
+  if (wizExplainEl) wizExplainEl.innerHTML = renderPlainExplanationsHtml(valRes.plain_explanations);
+
+  const wizResetBtn = document.getElementById("wizBtnResetAuto");
+  if (wizResetBtn) wizResetBtn.style.display = valRes.is_custom ? "inline-flex" : "none";
+
+  const wizHwPill = document.getElementById("wizWorkHwPill");
+  if (wizHwPill && valRes.hardware_summary) {
+    wizHwPill.textContent = valRes.hardware_summary;
+  }
+}
+
+async function runConfigValidationNow() {
+  try {
+    const c = readForm();
+    const mode = (latestState && latestState.config && latestState.config.workload_mode) || "claude_balanced";
+    const res = await fetch("/api/optimizer/validate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode, config: c }),
+    });
+    if (!res || !res.ok) return null;
+    const data = await res.json();
+    if (data && data.ok) {
+      applyValidationResult(data);
+    }
+    return data;
+  } catch (_) {
+    return null;
+  }
+}
+
+function scheduleConfigValidation() {
+  if (validateConfigTimer) clearTimeout(validateConfigTimer);
+  validateConfigTimer = setTimeout(() => {
+    validateConfigTimer = null;
+    runConfigValidationNow();
+  }, 90);
+}
+
+function _setFormFieldByName(field, value) {
+  const idMap = {
+    max_context: "max_context",
+    kv: "kv",
+    max_running: "cfgMaxRunning",
+    ple_io: "cfgPleIo",
+    answer_room: "answer_room",
+    vision: "vision",
+    vram_reserve_mib: "vram_reserve_mib",
+    conversation_cache_mib: "conversation_cache_mib",
+    conversation_cache_disk_mib: "cfgConvCacheDiskMib",
+    vram_elastic: "cfgVramElastic",
+    resident_experts: "resident_experts",
+  };
+  const elId = idMap[field];
+  if (!elId) return;
+  const el = document.getElementById(elId);
+  if (!el) return;
+  if (el.type === "checkbox") {
+    el.checked = Boolean(value);
+  } else {
+    el.value = String(value);
+  }
+  if (field === "vision") {
+    const bv = document.getElementById("basicVisionToggle");
+    if (bv) bv.checked = String(value) !== "off";
+  }
+}
+
+async function applySafeWarningFix(field, encodedVal, fromWizard) {
+  let parsed = null;
+  try {
+    parsed = JSON.parse(decodeURIComponent(encodedVal));
+  } catch (_) {
+    parsed = encodedVal;
+  }
+  _setFormFieldByName(field, parsed);
+  syncPreview();
+  if (fromWizard) {
+    syncWizardManualFieldsFromForm();
+    await saveOnly(true);
+    renderWizardLaunchAndConnect();
+  }
+  await runConfigValidationNow();
+  showToast("Applied safe hardware setting");
+}
+
+async function resetToAutoRecommended(fromWizard) {
+  const mode = (latestState && latestState.config && latestState.config.workload_mode) || "claude_balanced";
+  await selectWorkloadMode(mode);
+  if (fromWizard) {
+    renderWizardWorkStep();
+    renderWizardLaunchAndConnect();
+  }
+  await runConfigValidationNow();
+  showToast("Reset to auto-recommended values for your hardware");
 }
 
 /* ==================== CODE EXAMPLES ==================== */
@@ -951,13 +1134,13 @@ async function applySelectedModeAndReload() {
 }
 
 /* ==================== SERVER ACTIONS ==================== */
-async function saveOnly() {
+async function saveOnly(silent) {
   await fetch("/api/config", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(readForm()),
   });
-  showToast("Settings saved");
+  if (!silent) showToast("Settings saved");
   pollState();
 }
 
@@ -1752,7 +1935,7 @@ async function installLatestEngine() {
   showToast("Downloading official Basalt release...");
 }
 
-/* ==================== 4-STEP FIRST-RUN SETUP WIZARD & PREFLIGHT ==================== */
+/* ==================== 5-STEP FIRST-RUN SETUP WIZARD & PREFLIGHT ==================== */
 async function fetchPreflight(autoOpenIfNeeded) {
   try {
     const res = await fetch("/api/preflight");
@@ -1824,18 +2007,19 @@ function syncWizardStepBadges() {
   const hasEngine = Boolean((pf && pf.has_engine) || (latestState && latestState.engine_linked));
   const hasModels = Boolean((pf && pf.has_models) || (latestState && Array.isArray(latestState.models) && latestState.models.length > 0));
   const preflightOk = Boolean(pf && pf.gpu && pf.gpu.is_blackwell && pf.cuda && pf.cuda.ok && pf.python && pf.python.ok);
+  const workReady = Boolean(wizardWorkChosen || (latestState && latestState.config && latestState.config.workload_mode));
   const running = Boolean(latestState && (latestState.running || latestState.external_running));
-  const doneMap = { 1: preflightOk, 2: hasEngine, 3: hasModels, 4: running };
-  for (let i = 1; i <= 4; i++) {
+  const doneMap = { 1: preflightOk, 2: hasEngine, 3: hasModels, 4: workReady, 5: running };
+  for (let i = 1; i <= 5; i++) {
     const tab = document.getElementById("wizTab" + i);
     if (tab) tab.classList.toggle("is-done", Boolean(doneMap[i]));
   }
 }
 
 function setWizardStep(step) {
-  const s = Math.max(1, Math.min(4, Number(step) || 1));
+  const s = Math.max(1, Math.min(5, Number(step) || 1));
   wizardCurrentStep = s;
-  for (let i = 1; i <= 4; i++) {
+  for (let i = 1; i <= 5; i++) {
     const pane = document.getElementById("wizStep" + i);
     const tab = document.getElementById("wizTab" + i);
     const active = i === s;
@@ -1849,13 +2033,14 @@ function setWizardStep(step) {
   const btnNext = document.getElementById("wizBtnNext");
   const btnFin = document.getElementById("wizBtnFinish");
   if (btnBack) btnBack.style.display = s > 1 ? "inline-flex" : "none";
-  if (btnNext) btnNext.style.display = s < 4 ? "inline-flex" : "none";
-  if (btnFin) btnFin.style.display = s === 4 ? "inline-flex" : "none";
+  if (btnNext) btnNext.style.display = s < 5 ? "inline-flex" : "none";
+  if (btnFin) btnFin.style.display = s === 5 ? "inline-flex" : "none";
 
   syncWizardStepBadges();
   if (s === 2) refreshWizardEngineInfo();
   if (s === 3 && latestPreflight) renderWizardStarterModels(latestPreflight);
-  if (s === 4) renderWizardLaunchAndConnect();
+  if (s === 4) renderWizardWorkStep();
+  if (s === 5) renderWizardLaunchAndConnect();
 }
 
 function wizardStepDelta(delta) {
@@ -1870,7 +2055,9 @@ async function openFirstRunWizard(startStep) {
   }
   setWizardStep(startStep || 1);
   await fetchPreflight(false);
+  if (!latestModes) await loadModes();
   refreshWizardEngineInfo();
+  if (wizardCurrentStep === 4) renderWizardWorkStep();
   renderWizardLaunchAndConnect();
 }
 
@@ -1894,6 +2081,10 @@ function finishFirstRunWizard() {
 function renderWizardPreflight(pf) {
   const warnBox = document.getElementById("wizBlackwellWarn");
   const warnText = document.getElementById("wizBlackwellWarnText");
+  const hwBanner = document.getElementById("wizHwBanner");
+  const hwTitle = document.getElementById("wizHwBannerTitle");
+  const hwSub = document.getElementById("wizHwBannerSub");
+  const hwTier = document.getElementById("wizHwBannerTier");
   const listEl = document.getElementById("wizPreflightList");
   if (!listEl) return;
   if (!pf || !pf.ok) {
@@ -1908,6 +2099,34 @@ function renderWizardPreflight(pf) {
     if (showNonBlackwell && warnText && gpu.message) {
       warnText.textContent = gpu.message;
     }
+  }
+
+  if (hwBanner && gpu.is_blackwell) {
+    const hw = (latestState && latestState.hardware) || {};
+    const vramGib = hw.vram_total_mib ? Math.round(hw.vram_total_mib / 1024) : null;
+    const ramGib = hw.ram_total_gib ? Math.round(hw.ram_total_gib) : null;
+    const gpuName = hw.gpu_name || gpu.gpu_name || "NVIDIA Blackwell GPU";
+    hwBanner.style.display = "flex";
+    if (hwTitle) {
+      hwTitle.textContent =
+        gpuName +
+        (vramGib ? ` · ${vramGib} GB VRAM` : "") +
+        (ramGib ? ` · ${ramGib} GB RAM` : "");
+    }
+    if (hwSub) {
+      hwSub.textContent =
+        vramGib && vramGib >= 45
+          ? "Workstation tier detected — unlocks full 1M lossless int8 context and 4+ parallel agents."
+          : vramGib && vramGib >= 20
+          ? "High-memory Blackwell tier — auto-tunes up to 512K lossless solo context (or 1M nvfp4) and 256K multi-agent."
+          : "Compact Blackwell tier — auto-tunes safe context lengths and caches to keep your GPU smooth.";
+    }
+    if (hwTier) {
+      hwTier.textContent =
+        vramGib && vramGib >= 45 ? "1M Ready" : vramGib && vramGib >= 20 ? "512K–1M Ready" : "Auto-Tuned";
+    }
+  } else if (hwBanner) {
+    hwBanner.style.display = "none";
   }
 
   const items = [
@@ -1934,6 +2153,106 @@ function renderWizardPreflight(pf) {
       </div>`;
     })
     .join("");
+}
+
+function syncWizardManualFieldsFromForm() {
+  const c = readForm();
+  const pairs = [
+    ["wizManualCtx", String(c.max_context)],
+    ["wizManualKv", String(c.kv)],
+    ["wizManualSlots", String(c.max_running)],
+    ["wizManualPle", String(c.ple_io)],
+    ["wizManualAnswer", String(c.answer_room)],
+    ["wizManualReserve", String(c.vram_reserve_mib)],
+  ];
+  pairs.forEach(([id, val]) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  });
+}
+
+function renderWizardWorkStep() {
+  const grid = document.getElementById("wizWorkGrid");
+  if (!grid) return;
+  const activeMode = (latestState && latestState.config && latestState.config.workload_mode) || "claude_balanced";
+  const modes = (latestModes && latestModes.modes) || [];
+  const recs = (latestModes && latestModes.recommendations) || {};
+
+  if (!modes.length) {
+    grid.innerHTML = `<div class="m-sub">Loading hardware-tuned work profiles...</div>`;
+    loadModes().then(() => {
+      if (wizardCurrentStep === 4) renderWizardWorkStep();
+    });
+    return;
+  }
+
+  grid.innerHTML = modes
+    .map((m) => {
+      const rec = recs[m.id] || {};
+      const fl = rec.flags || {};
+      const ctxLabel = fl.max_context >= 1048576 ? "1M" : `${Math.round((fl.max_context || 262144) / 1024)}K`;
+      const autoChip = `Auto: ${ctxLabel} ctx · ${fl.kv || "int8"} · ${fl.max_running || 1} slot${(fl.max_running || 1) === 1 ? "" : "s"}`;
+      const isAct = m.id === activeMode;
+      return `<button type="button" class="wiz-work-card${isAct ? " active" : ""}" onclick="selectWizardWorkMode('${escapeHtml(m.id)}')" aria-pressed="${isAct ? "true" : "false"}">
+        <div class="wiz-work-top">
+          <span class="wiz-work-name">${escapeHtml(m.name)}</span>
+          <span class="preset-tag">${escapeHtml(m.badge || "")}</span>
+        </div>
+        <div class="wiz-work-best">${escapeHtml(m.best_for || m.tagline || "")}</div>
+        <div class="wiz-work-auto">${escapeHtml(autoChip)}</div>
+      </button>`;
+    })
+    .join("");
+
+  const activeRec = recs[activeMode] || {};
+  const titleEl = document.getElementById("wizAutoExplainTitle");
+  const subEl = document.getElementById("wizAutoExplainSub");
+  const activeMeta = modes.find((m) => m.id === activeMode);
+  if (titleEl && activeMeta) {
+    titleEl.textContent = `Auto-Tuned for "${activeMeta.name}" on Your Hardware`;
+  }
+  if (subEl && activeMeta) {
+    subEl.textContent = activeMeta.tagline || "Every setting below was sized automatically for your detected GPU VRAM and system RAM.";
+  }
+
+  syncWizardManualFieldsFromForm();
+  if (activeRec.plain_explanations) {
+    const explainEl = document.getElementById("wizExplainGrid");
+    if (explainEl) explainEl.innerHTML = renderPlainExplanationsHtml(activeRec.plain_explanations);
+  }
+  runConfigValidationNow();
+}
+
+async function selectWizardWorkMode(mode) {
+  wizardWorkChosen = true;
+  await selectWorkloadMode(mode);
+  renderWizardWorkStep();
+  renderWizardLaunchAndConnect();
+  syncWizardStepBadges();
+}
+
+function onWizardManualChange() {
+  wizardWorkChosen = true;
+  const map = [
+    ["wizManualCtx", "max_context"],
+    ["wizManualKv", "kv"],
+    ["wizManualSlots", "cfgMaxRunning"],
+    ["wizManualPle", "cfgPleIo"],
+    ["wizManualAnswer", "answer_room"],
+    ["wizManualReserve", "vram_reserve_mib"],
+  ];
+  map.forEach(([srcId, dstId]) => {
+    const s = document.getElementById(srcId);
+    const d = document.getElementById(dstId);
+    if (s && d) d.value = s.value;
+  });
+  syncPreview();
+  renderWizardLaunchAndConnect();
+  if (wizardManualSaveTimer) clearTimeout(wizardManualSaveTimer);
+  wizardManualSaveTimer = setTimeout(() => {
+    wizardManualSaveTimer = null;
+    saveOnly(true);
+  }, 220);
 }
 
 async function refreshWizardEngineInfo() {
@@ -2096,12 +2415,15 @@ function renderWizardLaunchAndConnect() {
 
   const activeModeId = (latestState && latestState.config && latestState.config.workload_mode) || "claude_balanced";
   const modes = (latestModes && latestModes.modes) || [];
-  const rec = modes.find((m) => m.id === activeModeId) || modes[0];
-  if (presetNameEl) presetNameEl.textContent = rec ? `Preset: ${rec.title}` : "Auto-Tuned Blackwell Preset";
+  const modeMeta = modes.find((m) => m.id === activeModeId) || modes[0];
+  const isCustom = Boolean(latestValidation && latestValidation.is_custom);
+  if (presetNameEl) {
+    const label = modeMeta ? modeMeta.name : "Auto-Tuned Blackwell Preset";
+    presetNameEl.textContent = `Work Profile: ${label}` + (isCustom ? " (Customized)" : "");
+  }
   if (presetSumEl) {
-    presetSumEl.textContent = rec
-      ? rec.summary || rec.subtitle || `kv ${c.kv} · ctx ${Math.round(c.max_context / 1024)}K · ${c.max_running} slots`
-      : `kv ${c.kv} · ctx ${Math.round(c.max_context / 1024)}K · ${c.max_running} slots`;
+    const ctxDisp = c.max_context >= 1048576 ? "1M" : `${Math.round(c.max_context / 1024)}K`;
+    presetSumEl.textContent = `kv ${c.kv} · ctx ${ctxDisp} · ${c.max_running} slot${c.max_running === 1 ? "" : "s"} · ple ${c.ple_io} · reserve ${c.vram_reserve_mib} MiB`;
   }
   const hasModel = Boolean(c.model);
   if (modEl) modEl.textContent = hasModel ? c.model : "No local .basalt model yet (complete Step 3)";
@@ -2133,6 +2455,11 @@ function renderWizardConnectSnippet() {
   const c = readForm();
   const port = c.port || 8080;
   const alias = c.alias || "qwen4-35b-a3b";
+  const activeModeId = (latestState && latestState.config && latestState.config.workload_mode) || "claude_balanced";
+  const isUltra = activeModeId === "claude_ultra";
+  const isMaxThink = activeModeId === "claude_max_think";
+  const ultraModel = (latestState && latestState.config && latestState.config.ultracode_model) || "claude-opus-5-5";
+  const claudeModel = isUltra ? ultraModel : alias;
   const compactWin = _computeAutoCompactWindow(c.max_context);
   const maxOutTok = _computeMaxOutputTokens(c.max_context);
   const bypassPermEl = document.getElementById("chkBypassPermissions");
@@ -2141,25 +2468,34 @@ function renderWizardConnectSnippet() {
 
   let snippet = "";
   if (wizardConnectTab === "claude") {
-    const launch = "claude" + (bypassPerm ? " --dangerously-skip-permissions" : "");
+    const launch =
+      "claude" +
+      (isUltra ? " --effort ultracode" : isMaxThink ? " --effort max" : "") +
+      (bypassPerm ? " --dangerously-skip-permissions" : "");
     if (isPosix) {
-      snippet = [
+      const lines = [
         `export ANTHROPIC_BASE_URL="http://127.0.0.1:${port}"`,
         `export ANTHROPIC_AUTH_TOKEN="basalt"`,
-        `export ANTHROPIC_MODEL="${alias}"`,
+        `export ANTHROPIC_MODEL="${claudeModel}"`,
         `export CLAUDE_CODE_MAX_OUTPUT_TOKENS="${maxOutTok}"`,
         `export CLAUDE_CODE_AUTO_COMPACT_WINDOW="${compactWin}"`,
-        launch,
-      ].join("\n");
+      ];
+      if (isUltra) lines.push(`export CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS="8"`);
+      if (isMaxThink) lines.push(`export CLAUDE_CODE_DISABLE_WORKFLOWS="1"`);
+      lines.push(launch);
+      snippet = lines.join("\n");
     } else {
-      snippet = [
+      const lines = [
         `$env:ANTHROPIC_BASE_URL = "http://127.0.0.1:${port}"`,
         `$env:ANTHROPIC_AUTH_TOKEN = "basalt"`,
-        `$env:ANTHROPIC_MODEL = "${alias}"`,
+        `$env:ANTHROPIC_MODEL = "${claudeModel}"`,
         `$env:CLAUDE_CODE_MAX_OUTPUT_TOKENS = "${maxOutTok}"`,
         `$env:CLAUDE_CODE_AUTO_COMPACT_WINDOW = "${compactWin}"`,
-        launch,
-      ].join("\n");
+      ];
+      if (isUltra) lines.push(`$env:CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS = "8"`);
+      if (isMaxThink) lines.push(`$env:CLAUDE_CODE_DISABLE_WORKFLOWS = "1"`);
+      lines.push(launch);
+      snippet = lines.join("\n");
     }
   } else if (wizardConnectTab === "agents") {
     snippet = [

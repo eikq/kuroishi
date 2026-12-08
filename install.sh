@@ -6,7 +6,7 @@ set -euo pipefail
 REPO_URL="${KUROISHI_REPO_URL:-https://github.com/eikq/kuroishi.git}"
 INSTALL_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/kuroishi/app"
 
-echo "Installing Kuroishi..."
+echo "Installing Kuroishi Studio..."
 
 if ! command -v python3 >/dev/null 2>&1; then
   echo "ERROR: python3 (3.10–3.14; 3.12+ recommended for basalt serve) is required." >&2
@@ -22,7 +22,8 @@ if command -v uv >/dev/null 2>&1; then
   echo "Installing via uv tool..."
   uv tool install --force "git+${REPO_URL}"
   kuroishi --install-desktop
-  echo "Done! Run 'kuroishi' or open Kuroishi from your applications menu."
+  echo "Kuroishi Studio installed! Run 'kuroishi' (or open from your applications menu) to start the 5-step Guided Setup Wizard."
+  echo "  -> Auto-detects your GPU & RAM, asks what kind of work you want to do, and tunes context size safely."
   exit 0
 fi
 
@@ -30,7 +31,8 @@ if command -v pipx >/dev/null 2>&1; then
   echo "Installing via pipx..."
   pipx install --force "git+${REPO_URL}"
   kuroishi --install-desktop
-  echo "Done! Run 'kuroishi' or open Kuroishi from your applications menu."
+  echo "Kuroishi Studio installed! Run 'kuroishi' (or open from your applications menu) to start the 5-step Guided Setup Wizard."
+  echo "  -> Auto-detects your GPU & RAM, asks what kind of work you want to do, and tunes context size safely."
   exit 0
 fi
 
@@ -48,7 +50,8 @@ ln -sf "$VENV_DIR/bin/kuroishi" "$BIN_DIR/kuroishi"
 
 "$VENV_DIR/bin/kuroishi" --install-desktop
 
-echo "Kuroishi installed to $BIN_DIR/kuroishi"
+echo "Kuroishi Studio installed to $BIN_DIR/kuroishi"
+echo "Run 'kuroishi' to launch the 5-step Guided Setup Wizard (auto-detects GPU & RAM and lets you choose your workload)."
 case ":${PATH}:" in
   *":${BIN_DIR}:"*) ;;
   *) echo "Add $BIN_DIR to your PATH to run 'kuroishi' directly." ;;

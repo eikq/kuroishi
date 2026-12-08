@@ -14,7 +14,12 @@ if str(SRC) not in sys.path:
 from kuroishi.config import DEFAULT_CONFIG
 from kuroishi.hardware import parse_driver_version, run_preflight
 from kuroishi.model_hub import FEATURED_REPOS, _estimate_active_vram_ram_gib, score_fitment
-from kuroishi.optimizer import WORKLOAD_MODES, recommend_all, recommend_flags
+from kuroishi.optimizer import (
+    WORKLOAD_MODES,
+    evaluate_config_warnings,
+    recommend_all,
+    recommend_flags,
+)
 from kuroishi.paths import get_assets_dir, get_ui_dir
 
 
@@ -127,6 +132,58 @@ class TestConfigAndOptimizer(unittest.TestCase):
             self.assertTrue((ui / f).is_file(), f"Missing UI file {f}")
         for f in ("kuroishi.svg", "kuroishi.ico"):
             self.assertTrue((assets / f).is_file(), f"Missing asset {f}")
+
+    def test_auto_presets_zero_warnings_and_plain_explanations(self) -> None:
+        tiers = [
+            {"gpu_name": "RTX 5080", "vram_total_mib": 16384, "ram_total_gib": 32.0, "is_windows": True},
+            {"gpu_name": "RTX 5090 Laptop", "vram_total_mib": 24463, "ram_total_gib": 64.0, "is_windows": True},
+            {"gpu_name": "RTX PRO 6000", "vram_total_mib": 49152, "ram_total_gib": 96.0, "is_windows": False},
+        ]
+        for hw in tiers:
+            recs = recommend_all(hw)
+            for mode_id, rec in recs.items():
+                self.assertTrue(len(rec["plain_explanations"]) >= 5, f"{mode_id} missing plain_explanations")
+                val = evaluate_config_warnings(rec["flags"], hw, mode=mode_id)
+                self.assertTrue(val["ok"])
+                self.assertFalse(val["is_custom"], f"{mode_id} on {hw['gpu_name']} should not be custom")
+                self.assertEqual(val["warnings"], [], f"{mode_id} on {hw['gpu_name']} unexpected warnings: {val['warnings']}")
+
+    def test_manual_override_hardware_warnings(self) -> None:
+        hw_24 = {"gpu_name": "RTX 5090 Laptop", "vram_total_mib": 24463, "ram_total_gib": 64.0, "is_windows": True}
+        # 1M int8 on 24 GB VRAM should warn with nvfp4 quick-fix
+        val_1m = evaluate_config_warnings(
+            {"max_context": 1048576, "kv": "int8", "max_running": 1, "ple_io": "ram", "vram_reserve_mib": 2048},
+            hw_24,
+            mode="claude_max_think",
+        )
+        self.assertTrue(val_1m["is_custom"])
+        self.assertTrue(any(w["field"] == "max_context" and w["fix_value"] == "nvfp4" for w in val_1m["warnings"]))
+
+        # 1M nvfp4 solo on 24 GB VRAM should be clean (0 warnings!) while marking custom
+        val_1m_nvfp4 = evaluate_config_warnings(
+            {"max_context": 1048576, "kv": "nvfp4", "max_running": 1, "ple_io": "ram", "vram_reserve_mib": 2048, "conversation_cache_mib": 4096},
+            hw_24,
+            mode="claude_max_think",
+        )
+        self.assertTrue(val_1m_nvfp4["is_custom"])
+        self.assertEqual(val_1m_nvfp4["warnings"], [])
+
+        # nvfp4 + 2 slots + low reserve + resident_experts + ple ram + 8G cache should flag all relevant warnings
+        val_risky = evaluate_config_warnings(
+            {
+                "max_context": 524288,
+                "kv": "nvfp4",
+                "max_running": 2,
+                "ple_io": "ram",
+                "conversation_cache_mib": 8192,
+                "vram_reserve_mib": 512,
+                "resident_experts": True,
+            },
+            hw_24,
+            mode="claude_ultra",
+        )
+        fields = {w["field"] for w in val_risky["warnings"]}
+        self.assertTrue({"kv", "max_running", "ple_io", "vram_reserve_mib", "resident_experts"}.issubset(fields))
 
 
 if __name__ == "__main__":

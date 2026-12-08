@@ -19,7 +19,12 @@ from .engine import BasaltManager
 from .hardware import run_preflight
 from .installer import EngineInstaller, browse_folder_dialog
 from .model_hub import ModelHubService
-from .optimizer import WORKLOAD_MODES, recommend_all, recommend_flags
+from .optimizer import (
+    WORKLOAD_MODES,
+    evaluate_config_warnings,
+    recommend_all,
+    recommend_flags,
+)
 from .paths import get_assets_dir, get_ui_dir
 
 MAX_BODY_BYTES = 1_048_576  # 1 MiB cap for JSON API requests
@@ -607,6 +612,20 @@ def make_handler(studio: StudioState):
                 if extra_patch:
                     studio.manager.update_config(extra_patch)
                 self._send_json(studio.manager.apply_workload_mode(mode, reload_if_running=reload_srv))
+                return
+
+            if path == "/api/optimizer/validate":
+                with studio.manager.lock:
+                    hw = dict(studio.manager.hardware)
+                    base_cfg = dict(studio.manager.config)
+                incoming = body.get("config") if isinstance(body.get("config"), dict) else body
+                merged = dict(base_cfg)
+                if isinstance(incoming, dict):
+                    for k, v in incoming.items():
+                        if k != "mode" and v is not None:
+                            merged[k] = v
+                mode = str(body.get("mode") or merged.get("workload_mode") or "claude_balanced")
+                self._send_json(evaluate_config_warnings(merged, hw, mode=mode))
                 return
 
             if path == "/api/autofix":
