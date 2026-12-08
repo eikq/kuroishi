@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Optional
 
 from . import APP_NAME, DEFAULT_HOST, DEFAULT_PORT, __version__
+from .demo import setup_demo_environment
 from .desktop import install_desktop_shortcut, launch_desktop_window
 from .server import StudioState, create_server
 
@@ -93,8 +94,17 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Automatically launch the configured Basalt model after binding",
     )
+    parser.add_argument(
+        "--demo",
+        action="store_true",
+        help="Run interactive demo mode with mock Blackwell telemetry and sample Agent Sessions (no GPU required)",
+    )
     parser.add_argument("--version", action="version", version=f"{APP_NAME} {__version__}")
     args = parser.parse_args(argv)
+
+    if args.demo:
+        setup_demo_environment()
+        print(f"{APP_NAME} v{__version__} — Interactive --demo mode (mock RTX 5090 telemetry + sample Agent Sessions)")
 
     if args.install_desktop:
         res = install_desktop_shortcut()

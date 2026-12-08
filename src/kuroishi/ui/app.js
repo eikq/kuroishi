@@ -2776,6 +2776,8 @@ async function pollState() {
 
     // Hardware & Hub local models & Downloads & Engine Auto-Update
     renderHardwareDiag(hw);
+    const demoBadge = document.getElementById("demoModeBadge");
+    if (demoBadge) demoBadge.hidden = !Boolean(d.demo_mode);
     renderLocalModels(d.models, d.config.engine_dir);
     renderDownloads(d.downloads);
     renderWorkloadViews();

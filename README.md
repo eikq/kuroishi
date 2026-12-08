@@ -46,6 +46,9 @@ Zero pip dependencies means cold installs finish in seconds:
 # Try instantly without cloning (requires uv)
 uvx --from git+https://github.com/eikq/kuroishi kuroishi
 
+# Try on any Mac, Linux, or Windows PC without a Blackwell GPU (interactive demo mode)
+uvx --from git+https://github.com/eikq/kuroishi kuroishi --demo
+
 # Or install globally with pipx
 pipx install git+https://github.com/eikq/kuroishi && kuroishi
 ```
@@ -136,6 +139,15 @@ Kuroishi manages the upstream [`jesdga95/basalt`](https://github.com/jesdga95/ba
 | **CUDA Runtime** | **CUDA 13** runtime (`cudart` / `cublas` 13.x installed on system `PATH` / `LD_LIBRARY_PATH` — Basalt release archives do not bundle CUDA libraries) |
 | **Python** | **Python 3.10–3.14** to run Kuroishi (**Python 3.12+** recommended for `basalt serve`) |
 | **Desktop Shell** | Microsoft Edge, Google Chrome, Chromium, or Brave for `--app` mode *(falls back cleanly to your default browser)* |
+
+### Tested Hardware Matrix
+
+| Hardware / OS | Status | Notes |
+|---|---|---|
+| **Windows 11 x64 + RTX 5090 Laptop (24 GB VRAM / 64 GB RAM)** | **Verified Live** | `182.7 t/s` solo `512K int8` (`--ple-io ram`), `176.5 t/s` solo `1M nvfp4`, `256K` 2-slot Ultracode (`302–329 t/s` combined) |
+| **Linux x64 (Ubuntu 24.04+) + RTX 5080 / 5090** | **CI Tested · Needs Live Testers** | Tar-slip safe installer, systemd/desktop launcher & preflight covered by CI; live reports welcome in Discussions |
+| **Linux ARM64 (DGX Spark GB10)** | **CI Tested · Needs Live Testers** | `linux-arm64.tar.gz` asset selection & 48–128 GB `1M` presets ready; community verification welcome |
+| **macOS / Non-Blackwell PCs** | **UI Demo Only (`--demo`)** | Run `kuroishi --demo` to explore the 3-pane Agent Sessions monitor & 5-step wizard with mock telemetry |
 
 ### Not Supported
 

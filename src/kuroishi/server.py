@@ -15,6 +15,7 @@ from typing import Any, Callable, Dict, Optional, Tuple
 from . import APP_NAME, __version__
 from .claude_monitor import ClaudeMonitor
 from .config import masked_hf_token, save_hf_token
+from .demo import apply_demo_state_overlay, demo_hardware, demo_preflight, is_demo_mode
 from .engine import BasaltManager
 from .hardware import run_preflight
 from .installer import EngineInstaller, browse_folder_dialog
@@ -349,6 +350,11 @@ def make_handler(studio: StudioState):
                 return
 
             if path == "/api/preflight":
+                if is_demo_mode():
+                    hw = demo_hardware()
+                    starters = studio.hub.get_starter_models(hw)
+                    self._send_json(demo_preflight(starters))
+                    return
                 with studio.manager.lock:
                     hw = dict(studio.manager.hardware)
                     eng_dir = str(studio.manager.config.get("engine_dir") or "")
@@ -361,6 +367,8 @@ def make_handler(studio: StudioState):
 
             if path == "/api/state":
                 snap = studio.manager.snapshot()
+                if is_demo_mode():
+                    snap = apply_demo_state_overlay(snap, studio.server_started_at)
                 claude_snap = studio.claude.get_active_snapshot(
                     api_metrics=snap.get("api_metrics")
                 )
@@ -448,7 +456,7 @@ def make_handler(studio: StudioState):
 
             if path == "/api/optimizer/modes":
                 with studio.manager.lock:
-                    hw = dict(studio.manager.hardware)
+                    hw = demo_hardware() if is_demo_mode() else dict(studio.manager.hardware)
                     model = studio.manager.config.get("model")
                     ultra_model = str(studio.manager.config.get("ultracode_model") or "claude-opus-5-5")
                 self._send_json(
@@ -557,14 +565,27 @@ def make_handler(studio: StudioState):
                 return
 
             if path == "/api/start":
+                if is_demo_mode():
+                    if body:
+                        studio.manager.update_config(body)
+                    self._send_json({"ok": True, "demo_mode": True, "message": "Demo mode — simulated model active"})
+                    return
                 self._send_json(studio.manager.start(body or None))
                 return
 
             if path == "/api/stop":
+                if is_demo_mode():
+                    self._send_json({"ok": True, "demo_mode": True, "message": "Demo mode — simulated server stays active"})
+                    return
                 self._send_json(studio.manager.stop())
                 return
 
             if path == "/api/restart":
+                if is_demo_mode():
+                    if body:
+                        studio.manager.update_config(body)
+                    self._send_json({"ok": True, "demo_mode": True, "message": "Demo mode — settings applied"})
+                    return
                 self._send_json(studio.manager.restart(body or None))
                 return
 
@@ -616,7 +637,7 @@ def make_handler(studio: StudioState):
 
             if path == "/api/optimizer/validate":
                 with studio.manager.lock:
-                    hw = dict(studio.manager.hardware)
+                    hw = demo_hardware() if is_demo_mode() else dict(studio.manager.hardware)
                     base_cfg = dict(studio.manager.config)
                 incoming = body.get("config") if isinstance(body.get("config"), dict) else body
                 merged = dict(base_cfg)
