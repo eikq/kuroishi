@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kuroishi"
-version = "1.0.0"
+version = "1.1.0"
 description = "Kuroishi Studio — weightless, 0-VRAM desktop studio, 1-click installer, and coding-agent monitor for the Basalt Blackwell LLM engine"
 readme = "README.md"
 license = "MIT"

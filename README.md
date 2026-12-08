@@ -11,22 +11,24 @@
 
 ---
 
+## App Preview
+
+| 5-Step Guided Setup — Pick Your Work & Auto-Tuning | Pure-White Light Mode — Live Dashboard & Telemetry |
+| :---: | :---: |
+| ![Kuroishi Studio 5-Step Guided Setup Wizard](docs/screenshots/setup-wizard-work.png) | ![Kuroishi Studio Light Dashboard](docs/screenshots/dashboard-light.png) |
+| **Dark Mode — Manual Overrides with Live Hardware Warnings** | **Model Hub — Official & Live Hugging Face Packs** |
+| ![Kuroishi Studio Manual Override Warnings](docs/screenshots/settings-warnings-dark.png) | ![Kuroishi Studio Model Hub](docs/screenshots/model-hub.png) |
+
+---
+
 ## Workspace Overview
 
 | View | What It Provides |
 |---|---|
 | **API & Traffic Dashboard** *(Light & Dark)* | Live `tok/s`, TTFT, speculative draft acceptance, VRAM/RAM expert cache hit %, live GPU power & **Estimated Electricity Cost** (`kWh`, `$/hr`, `$/1M tokens`), and 1-click Copy Benchmark |
 | **Agent Sessions Monitor** | Live multi-slot read-only viewer for local Claude Code & coding-agent transcripts with 1-row **Session Summary Strip** (Tokens, Input/Cached/Output, Cache Hit %, Wall & Active Time, Files Changed, Copy Summary), **Tasks**, **Plan**, **Diff**, and inline image previews |
-| **Model Hub** | Curated official `jesdga/*-Basalt` packs, live Hugging Face search, accurate active VRAM/RAM fitment badges, and resumable downloads |
+| **Model Hub** | Curated official `jesdga/*-Basalt` packs, live Hugging Face search (including community models), accurate active VRAM/RAM fitment badges, and resumable downloads |
 | **5-Step Guided Setup Wizard** | Auto-detects your GPU & RAM, installs Basalt + a starter model, asks **what kind of work you want to do**, auto-tunes context size & memory with plain-English explanations, and lets you customize manually with live hardware safety warnings |
-
-<!-- Screenshots: uncomment after committing captures to docs/screenshots/
-| Light Mode — Engine Dashboard & Telemetry | Dark Mode — Agent Sessions Monitor |
-| :---: | :---: |
-| ![Kuroishi Light Dashboard](docs/screenshots/dashboard-light.png) | ![Kuroishi Dark Agent Sessions](docs/screenshots/agent-sessions-dark.png) |
-| Model Hub — VRAM / RAM Fitment | 4-Step First-Run Setup Wizard |
-| ![Kuroishi Model Hub](docs/screenshots/model-hub.png) | ![Kuroishi First-Run Wizard](docs/screenshots/first-run-wizard.png) |
--->
 
 ---
 
@@ -83,6 +85,39 @@ kuroishi --install-desktop
 
 ---
 
+## How to Use Kuroishi Studio (Friendly Step-by-Step Guide)
+
+New to running local AI models? You don't need to memorize CLI flags — Kuroishi Studio walks you through everything in plain English:
+
+### 1. Open Kuroishi Studio & Follow the 5-Step Setup Wizard
+The first time you run `kuroishi` (or whenever you click **Setup Wizard** in Settings), a 5-step guide opens automatically:
+1. **Hardware:** Checks your NVIDIA Blackwell GPU, VRAM, system RAM, driver, and CUDA 13 runtime and shows which memory tier your PC unlocks.
+2. **Engine:** Click **Download Latest Basalt** to install the official `jesdga95/basalt` binary automatically (or link an existing folder).
+3. **Model:** Pick a starter `.basalt` pack — every card shows a clear fit badge for your exact GPU & RAM, and downloads can be paused and resumed anytime.
+4. **Your Work:** Tell Kuroishi Studio what kind of work you want to do:
+   - **Claude Code** — smooth everyday coding with fast replies.
+   - **Max Thinking (Solo)** — maximum reasoning depth (`--effort max`) and huge `512K–1M` context for one tough problem at a time, with zero multi-agent queue waits.
+   - **Claude Code Ultra** — parallel multi-agent workflows (`--effort ultracode`) for big multi-file projects.
+   - **Coding Agents** — snappy tool calling for Codex CLI, Cline, Roo Code, and Aider.
+   - **Web & Multi-Chat** — run several chat tabs at once in Open WebUI, Cherry Studio, or Basalt's built-in chat.
+   - **Background Mode** — keeps extra GPU memory free so games, Blender, or video editing stay smooth.
+   - Underneath your choice, Kuroishi Studio explains **every auto-tuned setting in plain English** (Memory Length, Memory Precision, Parallel Workers, Lookup Table, Reserved Answer Space, and Safety Buffer).
+5. **Launch:** Click **Load Model**, then click **Copy** on the ready-to-paste command for Claude Code, Codex/Cline/Roo, or OpenAI/Anthropic API clients.
+
+### 2. Want to Customize Settings Manually? (With Live Safety Warnings)
+You are always in control. Expand **Customize Manually** in Step 4 of the wizard — or edit any slider/dropdown in **Workloads & Settings**:
+- **Memory Length (Context Size):** How much code and chat history the AI remembers at once (`64K` up to `1M` tokens). Bigger context uses more GPU VRAM.
+- **Memory Precision (KV Cache):** Keep `int8` for lossless speed and multi-agent work, or switch to `nvfp4` in solo mode to fit a full `1M` context window on a 24 GB GPU.
+- **Parallel Workers (Slots):** `1` slot gives maximum solo speed; `2–4` slots let multiple agents or chat tabs run side-by-side.
+- **Live Safety Warnings:** If a manual choice is tight or risky for your detected GPU/RAM (for example, `1M` context with `int8` KV on 24 GB VRAM), an instant amber/red warning explains *why* and offers a 1-click **Apply Safe Value** button or **Reset to Auto-Recommended** — while still letting you keep your manual override if you want.
+
+### 3. Stay Up to Date & Explore More Models
+- **Automatic Basalt Engine Updates:** Kuroishi Studio checks `jesdga95/basalt` releases automatically every 6 hours and only installs updates when no generation is running (your downloaded models are never touched).
+- **Live Model Hub Search:** Open **Model Hub** to browse official `jesdga/*` packs or search Hugging Face live for any `basalt`-tagged community model (including fine-tunes, compact quants, or uncensored/abliterated community packs) — or paste any `owner/repo` ID directly.
+- **Monitor Agents & Electricity Cost:** Switch to **Agent Sessions** to watch live Claude Code tasks, plans, diffs, token totals, and active time, or check **API & Traffic** for real-time `tok/s`, cache hit rate, and estimated wall electricity cost (customize your local kWh rate and currency in **Workloads & Settings**).
+
+---
+
 ## Requirements & Hardware Compatibility
 
 Kuroishi manages the upstream [`jesdga95/basalt`](https://github.com/jesdga95/basalt) engine, which targets **NVIDIA Blackwell (`sm_120` / `sm_121`) GPUs exclusively**.
@@ -131,11 +166,12 @@ Kuroishi launches your installed Edge, Chrome, Chromium, or Brave browser in sta
 
 ### Built for Day-One Setup & Daily Local Coding
 
-- **4-Step First-Run Setup Wizard:** Opens automatically when no Basalt engine or `.basalt` model is present:
-  1. **System Preflight:** Verifies Blackwell GPU (`sm_120`/`sm_121`), NVIDIA driver, CUDA 13 runtime, Python 3.12+, RAM, and disk space.
-  2. **1-Click Engine Install:** Links an existing Basalt directory or downloads and extracts the matching official `jesdga95/basalt` release (`windows-x64.zip`, `linux-x64.tar.gz`, or `linux-arm64.tar.gz`).
-  3. **Starter Model Download:** Scores 3 curated starter packs (`Qwen4-35B-A3B-NVFP4` · `32.02 GiB`, `Inkling-2-Mini-NVFP4-MX8` · `18.26 GiB`, `Qwen3.8-27B-QUASAR-NVFP4` · `19.70 GiB`) against your hardware with resumable 1-click download.
-  4. **Launch & Connect:** Applies the recommended preset, loads the model, and gives copy-paste setup snippets for Claude Code, Codex/Cline/Roo, and any OpenAI/Anthropic client (`http://127.0.0.1:8080`).
+- **5-Step Guided Setup Wizard:** Opens automatically when no Basalt engine or `.basalt` model is present:
+  1. **Hardware:** Verifies Blackwell GPU (`sm_120`/`sm_121`), NVIDIA driver, CUDA 13 runtime, Python 3.12+, RAM, and disk space.
+  2. **Engine:** Links an existing Basalt directory or downloads and extracts the matching official `jesdga95/basalt` release (`windows-x64.zip`, `linux-x64.tar.gz`, or `linux-arm64.tar.gz`).
+  3. **Model:** Scores 3 curated starter packs (`Qwen4-35B-A3B-NVFP4` · `32.02 GiB`, `Inkling-2-Mini-NVFP4-MX8` · `18.26 GiB`, `Qwen3.8-27B-QUASAR-NVFP4` · `19.70 GiB`) against your hardware with resumable 1-click download.
+  4. **Your Work:** Asks what kind of work you want to do, auto-tunes context size, KV precision, slots, and caches with plain-English explanations, and supports manual overrides with live hardware safety warnings.
+  5. **Launch:** Loads the model and gives copy-paste setup snippets matched to your chosen work profile (`--effort max`, `--effort ultracode`, Codex/Cline/Roo, or OpenAI/Anthropic API on `http://127.0.0.1:8080`).
 - **Estimated Electricity Cost Tracker:** Integrates real NVML GPU board power (`power_w` polled from Basalt `/metrics`, clamped to `dt <= 10 s` so system sleep never adds phantom energy) using a transparent, configurable wall-power model:
   - `est_wall_w = (gpu_w + system_overhead_w) / psu_efficiency` (defaults: `$0.15/kWh`, `65 W` system overhead, `90%` PSU efficiency — configurable in **Workloads & Settings**).
   - Surfaces live GPU vs. estimated wall watts, accumulated `kWh`, estimated total & GPU-only cost, hourly burn rate, and **`$/1M tokens`** on **API & Traffic** and in **Copy Benchmark**, with 1-click **Reset Energy** (`POST /api/energy/reset`). Reports `has_power_data: false` cleanly when idle/stopped.
