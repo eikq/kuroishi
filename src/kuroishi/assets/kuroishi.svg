@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="k-bg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E2028"/>
+      <stop offset="100%" stop-color="#0B0C10"/>
+    </linearGradient>
+    <linearGradient id="k-facet-top" x1="32" y1="10" x2="32" y2="33" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#94A3B8"/>
+    </linearGradient>
+    <linearGradient id="k-facet-left" x1="12" y1="21" x2="32" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#64748B"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="k-facet-right" x1="52" y1="21" x2="32" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#k-bg)" stroke="#334155" stroke-width="2"/>
+  <polygon points="32,10 51,21 32,32 13,21" fill="url(#k-facet-top)"/>
+  <polygon points="13,21 32,32 32,54 13,43" fill="url(#k-facet-left)"/>
+  <polygon points="51,21 51,43 32,54 32,32" fill="url(#k-facet-right)"/>
+  <polygon points="32,10 51,21 51,43 32,54 13,43 13,21" fill="none" stroke="#E2E8F0" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M13 21 L32 32 L51 21 M32 32 L32 54" stroke="#0F172A" stroke-opacity="0.45" stroke-width="1.4" stroke-linejoin="round"/>
+</svg>

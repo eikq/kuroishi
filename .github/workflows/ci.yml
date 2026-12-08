@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.12"]
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Compile Python modules
+        run: python -c "import glob, py_compile; [py_compile.compile(p, doraise=True) for p in sorted(glob.glob('src/kuroishi/*.py') + glob.glob('tests/*.py'))]"
+
+      - name: Check frontend syntax
+        run: node --check src/kuroishi/ui/app.js
+
+      - name: Run unit tests
+        env:
+          KUROISHI_SKIP_NVIDIA_SMI: "1"
+          KUROISHI_DISABLE_AUTO_UPDATE: "1"
+        run: python -m unittest discover -s tests -v
+
+      - name: Build wheel and verify bundled UI & assets
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build --wheel
+          python -c "import glob, zipfile; whl = glob.glob('dist/*.whl')[0]; names = set(zipfile.ZipFile(whl).namelist()); required = {'kuroishi/ui/index.html', 'kuroishi/ui/styles.css', 'kuroishi/ui/app.js', 'kuroishi/assets/kuroishi.svg', 'kuroishi/assets/kuroishi.ico'}; missing = required - names; assert not missing, f'Missing from wheel: {missing}'; print('Wheel OK:', whl)"

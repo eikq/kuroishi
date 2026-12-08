@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("kuroishi-theme") || localStorage.getItem("basalt-theme");
+      var theme = savedTheme === "light" ? "light" : "dark";
+      document.documentElement.dataset.theme = theme;
+      var metaCs = document.querySelector('meta[name="color-scheme"]');
+      if (metaCs) metaCs.content = theme;
+      var savedCol = localStorage.getItem("kuroishi-sidebar-collapsed");
+      if (savedCol === null) savedCol = localStorage.getItem("basalt-sidebar-collapsed");
+      if (savedCol === "1") {
+        document.documentElement.dataset.sidebarCollapsed = "true";
+      }
+    } catch (_) {}
+  </script>
+  <title>Kuroishi — Local Blackwell Companion for Basalt</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" type="image/svg+xml" href="/kuroishi.svg" />
+  <link rel="icon" href="/favicon.ico" />
+</head>
+<body>
+  <!-- Shared crisp 1.75px-stroke geometric SVG icon sprite (zero external requests) -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="ic-basalt" viewBox="0 0 24 24">
+        <path d="M12 2.5 20.5 7.3v9.4L12 21.5l-8.5-4.8V7.3L12 2.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M12 2.5v19M20.5 7.3 12 12 3.5 7.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" opacity="0.65"/>
+      </symbol>
+      <symbol id="ic-kuroishi" viewBox="0 0 24 24">
+        <polygon points="12,2.2 20.5,7.1 12,12 3.5,7.1" fill="currentColor" opacity="0.92"/>
+        <polygon points="3.5,7.1 12,12 12,21.8 3.5,16.9" fill="currentColor" opacity="0.36"/>
+        <polygon points="20.5,7.1 20.5,16.9 12,21.8 12,12" fill="currentColor" opacity="0.62"/>
+        <polygon points="12,2.2 20.5,7.1 20.5,16.9 12,21.8 3.5,16.9 3.5,7.1" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="ic-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="8.5" r="3.75"/>
+        <path d="M5 19.5a7 7 0 0 1 14 0"/>
+      </symbol>
+      <symbol id="ic-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="4 17 10 11 4 5"/>
+        <line x1="12" y1="19" x2="20" y2="19"/>
+      </symbol>
+      <symbol id="ic-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+      </symbol>
+      <symbol id="ic-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+      </symbol>
+      <symbol id="ic-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
+        <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
+        <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+        <line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
+      </symbol>
+      <symbol id="ic-console" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="16" rx="2.5"/>
+        <path d="M7.5 9.5 10.5 12l-3 2.5M13 14.5h3.5"/>
+      </symbol>
+      <symbol id="ic-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9.5"/>
+        <path d="M9.2 9.2a2.8 2.8 0 0 1 5.4.9c0 1.9-2.6 2.5-2.6 3.6"/>
+        <circle cx="12" cy="17.2" r="0.6" fill="currentColor"/>
+      </symbol>
+      <symbol id="ic-wrench" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+      </symbol>
+      <symbol id="ic-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+        <polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+      </symbol>
+      <symbol id="ic-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+        <polyline points="21 3 21 9 15 9"/>
+      </symbol>
+      <symbol id="ic-eject" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="12 5 5 14 19 14"/>
+        <line x1="5" y1="19" x2="19" y2="19"/>
+      </symbol>
+      <symbol id="ic-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="3 6 5 6 21 6"/>
+        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+      </symbol>
+      <symbol id="ic-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="9" y="9" width="13" height="13" rx="2.5"/>
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+      </symbol>
+      <symbol id="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"/>
+      </symbol>
+      <symbol id="ic-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9.5"/>
+        <line x1="12" y1="8" x2="12" y2="12.5"/>
+        <circle cx="12" cy="16.2" r="0.6" fill="currentColor"/>
+      </symbol>
+      <symbol id="ic-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="6" x2="6" y2="18"/>
+        <line x1="6" y1="6" x2="18" y2="18"/>
+      </symbol>
+      <symbol id="ic-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/>
+      </symbol>
+      <symbol id="ic-arrow-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19"/><polyline points="6 13 12 19 18 13"/>
+      </symbol>
+      <symbol id="ic-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+      </symbol>
+      <symbol id="ic-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+        <path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4z"/>
+      </symbol>
+      <symbol id="ic-file-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/>
+      </symbol>
+      <symbol id="ic-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="16" rx="2.5"/>
+        <circle cx="8.5" cy="9.5" r="1.5"/>
+        <path d="m21 15.5-5-4.5L5 20"/>
+      </symbol>
+      <symbol id="ic-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.4" y2="16.4"/>
+      </symbol>
+      <symbol id="ic-git-branch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18" r="2.5"/>
+        <path d="M8.3 11.1 15.7 7M8.3 12.9l7.4 4.1"/>
+      </symbol>
+      <symbol id="ic-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
+      </symbol>
+      <symbol id="ic-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="12 3 2 8.5 12 14 22 8.5 12 3"/>
+        <polyline points="2 13.5 12 19 22 13.5"/>
+      </symbol>
+      <symbol id="ic-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>
+        <path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/>
+      </symbol>
+      <symbol id="ic-compress" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/>
+        <line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>
+      </symbol>
+      <symbol id="ic-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="22 12 18 12 15 20 9 4 6 12 2 12"/>
+      </symbol>
+      <symbol id="ic-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="6" y="6" width="12" height="12" rx="2"/>
+        <rect x="9.5" y="9.5" width="5" height="5" rx="0.5"/>
+        <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>
+      </symbol>
+      <symbol id="ic-zoom" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/>
+        <line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/>
+      </symbol>
+      <symbol id="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2.5v2M12 19.5v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2.5 12h2M19.5 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+      </symbol>
+      <symbol id="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+      </symbol>
+      <symbol id="ic-panel-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="16" rx="2.5"/><line x1="9" y1="4" x2="9" y2="20"/>
+      </symbol>
+      <symbol id="ic-panel-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="16" rx="2.5"/><line x1="15" y1="4" x2="15" y2="20"/>
+      </symbol>
+      <symbol id="ic-check-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9"/><polyline points="8.5 12.2 10.9 14.6 15.6 9.8"/>
+      </symbol>
+      <symbol id="ic-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="9 6 15 12 9 18"/>
+      </symbol>
+      <symbol id="ic-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 9 12 15 18 9"/>
+      </symbol>
+      <symbol id="ic-file-diff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+        <path d="M9.5 13h5M12 10.5v5M9.5 18h5"/>
+      </symbol>
+      <symbol id="ic-file-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+        <line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13.5" y2="17"/>
+      </symbol>
+      <symbol id="ic-list-checks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m3.5 7 1.8 1.8L8.5 5.5"/><line x1="12" y1="7" x2="20.5" y2="7"/>
+        <path d="m3.5 13 1.8 1.8 3.2-3.3"/><line x1="12" y1="13" x2="20.5" y2="13"/>
+        <line x1="12" y1="19" x2="20.5" y2="19"/><circle cx="5.5" cy="19" r="1.3"/>
+      </symbol>
+      <symbol id="ic-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 7a2 2 0 0 1 2-2h4.2l2 2.2H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <aside class="sidebar" id="appSidebar" aria-label="Kuroishi sidebar">
+    <div class="side-head">
+      <button type="button" class="brand-btn" onclick="switchView('api')" title="Kuroishi (黒石) — Local Blackwell Companion for Basalt">
+        <span class="brand-mark" aria-hidden="true">
+          <svg class="ic-sm" aria-hidden="true"><use href="#ic-kuroishi"/></svg>
+        </span>
+        <span class="brand-name side-label">kuroishi <span class="brand-kanji">黒石</span></span>
+      </button>
+      <button type="button" class="icon-btn xs side-collapse-btn" id="btnSidebarCollapse" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar" onclick="toggleAppSidebar()">
+        <svg class="ic-btn" aria-hidden="true"><use href="#ic-panel-left"/></svg>
+      </button>
+    </div>
+
+    <nav class="nav-group" aria-label="Primary navigation">
+      <button type="button" class="nav-btn active" id="nav-api" title="API & Traffic" onclick="switchView('api')">
+        <svg class="nav-icon" aria-hidden="true"><use href="#ic-activity"/></svg>
+        <span class="side-label">API &amp; Traffic</span>
+      </button>
+      <button type="button" class="nav-btn" id="nav-claude" title="Agent Sessions" onclick="switchView('claude')">
+        <svg class="nav-icon claude-nav-ic" aria-hidden="true"><use href="#ic-layers"/></svg>
+        <span class="side-label">Agent Sessions</span>
+        <span class="nav-badge claude-live-badge" id="navClaudeBadge" style="display:none;"></span>
+      </button>
+      <button type="button" class="nav-btn" id="nav-hub" title="Model Hub" onclick="switchView('hub')">
+        <svg class="nav-icon" aria-hidden="true"><use href="#ic-download"/></svg>
+        <span class="side-label">Model Hub</span>
+        <span class="nav-badge" id="navDlBadge" style="display:none;">0</span>
+      </button>
+      <button type="button" class="nav-btn" id="nav-settings" title="Workloads & Settings" onclick="switchView('settings')">
+        <svg class="nav-icon" aria-hidden="true"><use href="#ic-sliders"/></svg>
+        <span class="side-label">Workloads &amp; Settings</span>
+      </button>
+      <button type="button" class="nav-btn" id="nav-console" title="Engine Console" onclick="switchView('console')">
+        <svg class="nav-icon" aria-hidden="true"><use href="#ic-console"/></svg>
+        <span class="side-label">Engine Console</span>
+      </button>
+      <button type="button" class="nav-btn" id="nav-learn" title="Learn & Fix" onclick="switchView('learn')">
+        <svg class="nav-icon" aria-hidden="true"><use href="#ic-help"/></svg>
+        <span class="side-label">Learn &amp; Fix</span>
+        <span class="nav-badge warn" id="navIssueBadge" style="display:none;">!</span>
+      </button>
+    </nav>
+
+    <div class="side-section-label side-label">Engine &amp; Shortcuts</div>
+    <div class="nav-group">
+      <button type="button" class="nav-btn" title="Engine Setup & Updates" onclick="openEngineWizard()">
+        <svg class="nav-icon" aria-hidden="true"><use href="#ic-wrench"/></svg>
+        <span class="side-label">Engine Setup</span>
+        <span class="mini-dot" id="engineDot"></span>
+      </button>
+      <a class="nav-btn" id="sideNativeLink" href="http://127.0.0.1:8080" target="_blank" rel="noopener" title="Open Basalt Native UI">
+        <svg class="nav-icon" aria-hidden="true"><use href="#ic-external"/></svg>
+        <span class="side-label">Basalt Native UI</span>
+      </a>
+      <button type="button" class="nav-btn nav-restart-studio" id="btnRestartStudioSide" title="Restart Kuroishi backend to load updates" onclick="restartStudio()">
+        <svg class="nav-icon" aria-hidden="true"><use href="#ic-refresh"/></svg>
+        <span class="side-label" id="restartStudioSideLabel">Restart Kuroishi</span>
+      </button>
+      <button type="button" class="nav-btn theme-toggle-btn" id="btnThemeToggle" title="Switch to Light Mode" onclick="toggleTheme()">
+        <svg class="nav-icon ic-theme-sun" aria-hidden="true"><use href="#ic-sun"/></svg>
+        <svg class="nav-icon ic-theme-moon" aria-hidden="true"><use href="#ic-moon"/></svg>
+        <span class="side-label" id="themeToggleLabel">Light Mode</span>
+      </button>
+    </div>
+
+    <div class="side-gpu-card" id="sideGpuCard" title="Click for full GPU telemetry" onclick="switchView('api')">
+      <div class="side-gpu-top">
+        <span class="side-gpu-name" id="sideGpuName">GPU</span>
+        <span class="side-gpu-temp" id="sideGpuTemp">--°C</span>
+      </div>
+      <div class="bar-track side-gpu-track"><div class="bar-fill" id="sideGpuVramBar"></div></div>
+      <div class="side-gpu-meta" id="sideGpuMeta">-- / -- GiB</div>
+    </div>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="engine-capsule">
+          <select class="model-select" id="topModelSelect" aria-label="Select Basalt model" onchange="onTopModelChange()"></select>
+          <button type="button" class="capsule-status-btn" onclick="switchView('api')" title="Open API & Traffic telemetry">
+            <span class="status-pill compact" id="topStatusPill"><span class="dot"></span><span id="topStatusText">No model loaded</span></span>
+            <span class="header-live-telemetry" id="headerLiveTelemetry"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="header-utils">
+        <button type="button" class="engine-update-pill" id="btnEngineUpdatePill" hidden title="Basalt engine update available" onclick="openEngineWizard()">
+          <span class="eu-dot" aria-hidden="true"></span>
+          <span id="engineUpdatePillText">Update</span>
+        </button>
+        <span id="apiPingText" class="ping-text"></span>
+        <button type="button" class="header-util-btn" onclick="testApi()" title="Ping local Basalt API">Test API</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- ==================== 1. API & TRAFFIC VIEW ==================== -->
+      <section class="view active" id="view-api">
+        <div class="alert-banner warn" id="preflightWarnBanner" style="display:none;" role="alert">
+          <div>
+            <strong id="preflightWarnTitle">System preflight attention needed</strong>
+            <span id="preflightWarnText"></span>
+          </div>
+          <div class="pill-actions">
+            <button type="button" class="btn-pill primary" onclick="openFirstRunWizard(1)">Setup Wizard</button>
+          </div>
+        </div>
+
+        <div class="alert-banner warn" id="engineMissingBanner" style="display:none;">
+          <div>
+            <strong>Basalt engine not linked yet.</strong>
+            <span>Link your existing Basalt folder or install the latest official Windows/Linux release in 1 click.</span>
+          </div>
+          <div class="pill-actions">
+            <button type="button" class="btn-pill emerald" onclick="openFirstRunWizard(2)">Setup Wizard</button>
+            <button type="button" class="btn-pill" onclick="openEngineWizard()">Engine Setup</button>
+          </div>
+        </div>
+
+        <div class="alert-banner err" id="detectedIssueBanner" style="display:none;">
+          <div>
+            <strong id="detectedIssueTitle">Engine attention needed</strong>
+            <span id="detectedIssueText"></span>
+          </div>
+          <div class="pill-actions">
+            <button type="button" class="btn-pill primary" id="detectedIssueFixBtn" onclick="runDetectedFix()">1-Click Fix</button>
+          </div>
+        </div>
+
+        <div class="page-head">
+          <h1>API &amp; Traffic</h1>
+          <span class="status-pill" id="mainStatusPill"><span class="dot"></span><span id="mainStatusText">No model loaded</span></span>
+          <span class="hw-chip" id="topHwChip">Detecting hardware...</span>
+        </div>
+        <p class="page-sub">Serve local `.basalt` models to Claude Code, Codex CLI, Cline, or OpenAI clients on NVIDIA Blackwell with 0 MiB dashboard VRAM.</p>
+
+        <!-- Base URL + Live GPU Telemetry Row -->
+        <div class="api-hero-grid">
+          <div class="card api-url-card">
+            <div class="url-card-top">
+              <div class="url-left">
+                <div class="api-badge">API</div>
+                <div>
+                  <div class="url-label">Base URL (click to copy)</div>
+                  <div class="url-row">
+                    <button type="button" class="url-mono-btn" id="openaiUrl" onclick="copyText(this.textContent, 'OpenAI Base URL copied')">http://127.0.0.1:8080/v1</button>
+                    <button type="button" class="url-chip" id="anthropicChip" onclick="copyText(this.dataset.url, 'Anthropic URL copied')">Anthropic: http://127.0.0.1:8080</button>
+                  </div>
+                </div>
+              </div>
+              <div class="pill-actions">
+                <button type="button" class="btn-pill emerald" id="btnStartMain" onclick="serverAction('start')">Load Model</button>
+                <button type="button" class="btn-pill" id="btnReloadMain" onclick="serverAction('restart')"><svg class="ic-btn" aria-hidden="true"><use href="#ic-refresh"/></svg>Reload</button>
+                <button type="button" class="btn-pill danger" id="btnEjectMain" onclick="serverAction('stop')"><svg class="ic-btn" aria-hidden="true"><use href="#ic-eject"/></svg>Eject</button>
+              </div>
+            </div>
+            <div class="url-card-foot">
+              <span id="loadedSummary">No models loaded · Pick a workload below or browse <button type="button" class="link-inline" onclick="switchView('hub')">Model Hub</button></span>
+              <span id="kvSummaryPill" class="mono-pill"></span>
+            </div>
+          </div>
+
+          <div class="card gpu-widget api-gpu-card">
+            <div class="gpu-top">
+              <span id="gpuShortName">Detecting GPU...</span>
+              <span id="gpuTemp">--°C</span>
+            </div>
+            <div class="gpu-chips" id="gpuChips"></div>
+            <div class="gpu-sub" id="gpuVramText">-- / -- GiB VRAM</div>
+            <div class="bar-track"><div class="bar-fill" id="gpuVramBar"></div></div>
+            <div class="gpu-foot-row">
+              <span class="gpu-sub" id="gpuExtraText">Util --% · --W</span>
+              <span class="gpu-sub gpu-poll-note" id="gpuPollNote">0 MiB UI VRAM · 8s safe poll</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Workload Mode Selector Strip -->
+        <div class="card workload-card">
+          <div class="workload-head">
+            <div class="title-with-help">
+              <span class="card-h">Workload Mode</span>
+              <button type="button" class="help-btn" interestfor="help-workload" popovertarget="help-workload" popovertargetaction="show" aria-label="About workload modes">?</button>
+              <div id="help-workload" class="help-pop" popover="hint">Pick what you are doing today. Kuroishi automatically chooses the right speed, memory, and safety limits for your PC.</div>
+            </div>
+            <div class="pill-actions">
+              <button type="button" class="btn-pill emerald" id="btnApplyReloadMode" style="display:none;" onclick="applySelectedModeAndReload()">Apply &amp; Reload Model</button>
+            </div>
+          </div>
+          <div class="mode-pills" id="apiModePills"></div>
+          <div class="mode-why" id="apiModeWhy"></div>
+        </div>
+
+        <!-- 7-Metric Bar -->
+        <div class="card metrics-bar">
+          <div class="metric-cell">
+            <div class="m-label">In flight</div>
+            <div class="m-val" id="mInFlight">0</div>
+            <div class="m-sub" id="mStageSub">stopped</div>
+          </div>
+          <div class="metric-cell">
+            <div class="m-label">Requests</div>
+            <div class="m-val" id="mRequests">0</div>
+            <div class="m-sub">in the recent log</div>
+          </div>
+          <div class="metric-cell">
+            <div class="m-label">Errors</div>
+            <div class="m-val" id="mErrors">0</div>
+            <div class="m-sub" id="mErrSub">clean</div>
+          </div>
+          <div class="metric-cell">
+            <div class="m-label title-with-help">
+              <span>Avg TTFT</span>
+              <button type="button" class="help-btn sm" interestfor="help-ttft" popovertarget="help-ttft" popovertargetaction="show" aria-label="What is Avg TTFT">?</button>
+              <div id="help-ttft" class="help-pop" popover="hint">Time To First Token: seconds from sending your prompt until the first generated token arrives.</div>
+            </div>
+            <div class="m-val" id="mLatency">—</div>
+            <div class="m-sub">time to first token</div>
+          </div>
+          <div class="metric-cell">
+            <div class="m-label title-with-help">
+              <span>Generation speed</span>
+              <button type="button" class="help-btn sm" interestfor="help-speed" popovertarget="help-speed" popovertargetaction="show" aria-label="What are acc and dl metrics">?</button>
+              <div id="help-speed" class="help-pop" popover="hint">Tokens/sec during decode. <b>dl</b> = tokens accepted per speculative window; <b>acc%</b> = draft acceptance rate; <b>hit%</b> = experts served from GPU VRAM cache.</div>
+            </div>
+            <div class="m-val" id="mSpeed">—</div>
+            <div class="m-sub" id="mSpeedSub">while decoding</div>
+          </div>
+          <div class="metric-cell">
+            <div class="m-label">Tokens</div>
+            <div class="m-val" id="mTokens">0</div>
+            <div class="m-sub" id="mTokensSub">0 in · 0 out</div>
+          </div>
+          <button type="button" class="metric-cell metric-cell-btn" id="mElectricityCard" onclick="openElectricitySettings()" title="Click to configure electricity rate, overhead, and PSU efficiency">
+            <div class="m-label">Est. Electricity</div>
+            <div class="m-val m-val-energy" id="mEnergyVal">—</div>
+            <div class="m-sub" id="mEnergySub">Waiting for GPU power telemetry</div>
+          </button>
+        </div>
+
+        <!-- Live Engine & Context Bar -->
+        <div class="card engine-context-card" id="engineContextCard">
+          <div class="api-activity-strip" id="apiActivityStrip">
+            <span class="activity-dot" id="apiActivityDot"></span>
+            <span class="api-activity-text" id="apiActivityText">Waiting for local inference or coding-agent session...</span>
+            <button type="button" class="activity-jump-link" onclick="switchView('claude')">
+              Agent Sessions
+              <svg class="ic-xs" aria-hidden="true"><use href="#ic-arrow-right"/></svg>
+            </button>
+          </div>
+          <div class="ctx-top">
+            <div class="ctx-title-group">
+              <span class="card-h">Live Context Window</span>
+              <span class="phase-chip" id="ctxPhasePill">idle</span>
+            </div>
+            <div class="ctx-readout-group">
+              <span class="ctx-usage-text" id="ctxUsageReadout">0 / 262.1K (0.0%)</span>
+              <span class="ctx-reused-text" id="ctxReusedReadout"></span>
+            </div>
+          </div>
+
+          <div class="ctx-gauge-wrap">
+            <div class="ctx-gauge-track" id="ctxGaugeTrack" role="meter" aria-label="Active context window usage" aria-valuemin="0" aria-valuemax="262144" aria-valuenow="0">
+              <div class="ctx-gauge-fill" id="ctxGaugeFill" style="width:0%">
+                <div class="ctx-gauge-cached" id="ctxGaugeCached" style="width:0%"></div>
+              </div>
+              <div class="ctx-compact-marker" id="ctxCompactMarker" style="left:76.3%">
+                <span class="ctx-compact-label" id="ctxCompactLabel">200K compact</span>
+              </div>
+            </div>
+            <div class="ctx-scale-row">
+              <span>0</span>
+              <span class="ctx-legend-inline">
+                <span class="legend-swatch cached"></span>KV reused
+                <span class="legend-swatch fresh"></span>Active context
+              </span>
+              <span id="ctxMaxLabel">262K max</span>
+            </div>
+          </div>
+
+          <div class="engine-pills-strip">
+            <div class="inst-pill" id="pillQueueSlots">
+              <span class="inst-dot"></span>
+              <span class="inst-k">Slots</span>
+              <span class="inst-v">0/1 running · 0 queued</span>
+            </div>
+            <div class="inst-pill" id="pillExpertsSplit">
+              <span class="inst-k">Experts</span>
+              <span class="inst-v">Waiting for load</span>
+            </div>
+            <div class="inst-pill" id="pillKvAlloc">
+              <span class="inst-k">KV</span>
+              <span class="inst-v">int8 · 262K</span>
+            </div>
+            <div class="inst-pill" id="pillGpuLive">
+              <span class="inst-k">GPU</span>
+              <span class="inst-v">--°C · --W · --%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Throughput Sparkline + Subagent Speed Split -->
+        <div class="telemetry-split-grid">
+          <div class="card throughput-card" id="throughputCard">
+            <div class="panel-head">
+              <div class="panel-head-left">
+                <span class="card-h">Decode Throughput</span>
+                <span class="live-speed-badge" id="sparkLiveBadge">Idle</span>
+              </div>
+              <div class="pill-actions">
+                <button type="button" class="btn-pill sm" id="btnCopyBenchmark" onclick="copyBenchmarkPost()"><svg class="ic-btn" aria-hidden="true"><use href="#ic-copy"/></svg>Copy Benchmark</button>
+              </div>
+            </div>
+
+            <div class="sparkline-box" id="sparklineWrap">
+              <svg class="sparkline-svg" id="sparklineSvg" viewBox="0 0 540 120" preserveAspectRatio="none" role="img" aria-label="Live decode tokens per second sparkline"></svg>
+              <div class="spark-hover-readout" id="sparkHoverReadout">Recent decode throughput</div>
+            </div>
+
+            <div class="callout-strip">
+              <div class="callout-cell">
+                <div class="c-label">Avg decode</div>
+                <div class="c-val" id="statAvgDecode">—</div>
+                <div class="c-sub">session weighted</div>
+              </div>
+              <div class="callout-cell">
+                <div class="c-label">Peak decode</div>
+                <div class="c-val" id="statPeakDecode">—</div>
+                <div class="c-sub">session best</div>
+              </div>
+              <div class="callout-cell">
+                <div class="c-label">Prefill speed</div>
+                <div class="c-val" id="statPrefill">—</div>
+                <div class="c-sub" id="statPrefillSub">avg / peak</div>
+              </div>
+              <div class="callout-cell">
+                <div class="c-label">KV reuse</div>
+                <div class="c-val" id="statCacheReuse">—</div>
+                <div class="c-sub" id="statCacheReuseSub">prompt cache</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card agents-card" id="agentsSplitCard">
+            <div class="panel-head">
+              <div class="panel-head-left">
+                <span class="card-h">Subagent Speed Split</span>
+                <span class="session-chip" id="agentsSessionPill">No active session</span>
+              </div>
+              <div class="pill-actions">
+                <button type="button" class="btn-pill sm" id="btnToggleAllAgents" style="display:none;" onclick="toggleShowAllAgents()">Show all</button>
+                <button type="button" class="btn-pill sm emerald-soft" onclick="switchView('claude')">Agent Sessions <svg class="ic-xs" aria-hidden="true"><use href="#ic-arrow-right"/></svg></button>
+              </div>
+            </div>
+            <div class="agents-list" id="agentsSplitList">
+              <div class="agents-empty">No local Claude Code sessions detected yet. Start Claude Code against Basalt to watch live Main + Subagent speed splits.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Traffic + Quickstart Card -->
+        <div class="card">
+          <div class="traffic-toolbar">
+            <div class="toolbar-left">
+              <div class="search-box">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="text" id="reqSearch" placeholder="Search requests" aria-label="Search requests" oninput="renderRequests()" />
+              </div>
+              <div class="filter-pills">
+                <button type="button" class="fpill active" onclick="setFilter('all', this)">All</button>
+                <button type="button" class="fpill" onclick="setFilter('in_flight', this)">In flight</button>
+                <button type="button" class="fpill" onclick="setFilter('completed', this)">Completed</button>
+                <button type="button" class="fpill" onclick="setFilter('error', this)">Errors</button>
+              </div>
+            </div>
+            <div class="pill-actions">
+              <button type="button" class="btn-pill" id="btnToggleExamples" style="padding:5px 11px; font-size:12px;" onclick="toggleExamples()">Code Examples</button>
+              <button type="button" class="icon-btn" title="Refresh" aria-label="Refresh state" onclick="pollState()"><svg class="ic-btn" aria-hidden="true"><use href="#ic-refresh"/></svg></button>
+              <button type="button" class="icon-btn danger" title="Clear request log" aria-label="Clear request log" onclick="clearRequests()"><svg class="ic-btn" aria-hidden="true"><use href="#ic-trash"/></svg></button>
+            </div>
+          </div>
+
+          <div class="table-wrapper" id="reqTableWrap" tabindex="0" role="region" aria-labelledby="req-table-caption" style="display:none;">
+            <table class="req-table">
+              <caption id="req-table-caption" class="sr-only">Recent Basalt API requests and telemetry</caption>
+              <thead>
+                <tr>
+                  <th scope="col" class="col-exp"><span class="sr-only">Details</span></th>
+                  <th scope="col">Time</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Input (Cached %)</th>
+                  <th scope="col">Output</th>
+                  <th scope="col">TTFT</th>
+                  <th scope="col">Speed</th>
+                  <th scope="col">VRAM Hit / PCIe</th>
+                </tr>
+              </thead>
+              <tbody id="reqTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="quickstart-wrap" id="quickstartPanel">
+            <div id="emptyNotice">
+              <div class="empty-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              </div>
+              <div class="empty-title">No API traffic yet</div>
+              <div class="empty-sub">Load a model, then copy a command below to start coding or chatting.</div>
+            </div>
+
+            <div class="cat-tabs">
+              <button type="button" class="cat-btn active" onclick="setCategory('claude', this)"><svg class="ic-btn" aria-hidden="true"><use href="#ic-terminal"/></svg>Claude Code</button>
+              <button type="button" class="cat-btn" onclick="setCategory('agents', this)"><svg class="ic-btn" aria-hidden="true"><use href="#ic-git-branch"/></svg>Codex / Agents</button>
+              <button type="button" class="cat-btn" onclick="setCategory('chat', this)"><svg class="ic-btn" aria-hidden="true"><use href="#ic-chat"/></svg>Chat (OpenAI)</button>
+              <button type="button" class="cat-btn" onclick="setCategory('vision', this)"><svg class="ic-btn" aria-hidden="true"><use href="#ic-image"/></svg>Vision</button>
+            </div>
+
+            <div class="code-card">
+              <div class="code-head">
+                <div class="sub-tabs" id="langTabs"></div>
+                <div class="sub-tabs" id="osTabs">
+                  <button type="button" class="sub-tab active" onclick="setOS('win', this)">Windows</button>
+                  <button type="button" class="sub-tab" onclick="setOS('unix', this)">Linux / macOS</button>
+                </div>
+              </div>
+              <div class="claude-opts-bar" id="claudeOptsBar" style="display:none;">
+                <div class="sub-tabs">
+                  <button type="button" class="sub-tab" id="btnClaudeUltra" onclick="setClaudeVariant('ultracode')">Ultracode</button>
+                  <button type="button" class="sub-tab" id="btnClaudeMaxThink" onclick="setClaudeVariant('max_think')">Max Think</button>
+                  <button type="button" class="sub-tab active" id="btnClaudeDaily" onclick="setClaudeVariant('daily')">Daily</button>
+                </div>
+                <div class="claude-toggles">
+                  <label class="check-line claude-wf-toggle" id="bypassPermissionsWrap">
+                    <input type="checkbox" id="chkBypassPermissions" onchange="renderCodeBody()" />
+                    <span>Bypass permissions (<code>--dangerously-skip-permissions</code>)</span>
+                    <span class="hint">Opt-in for trusted/disposable repos only — disables tool approval prompts</span>
+                  </label>
+                  <label class="check-line claude-wf-toggle" id="dailyWorkflowWrap">
+                    <input type="checkbox" id="chkDisableWorkflows" onchange="renderCodeBody()" />
+                    <span>Single-stream only (<code>CLAUDE_CODE_DISABLE_WORKFLOWS=1</code>)</span>
+                    <span class="hint">Leave unchecked to keep Ultracode available · <code>ANTHROPIC_MODEL</code> routes locally via <code>127.0.0.1</code></span>
+                  </label>
+                </div>
+              </div>
+              <div class="code-body">
+                <button type="button" class="copy-float" onclick="copySnippet()">Copy</button>
+                <pre class="code-pre" id="codeOutput"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Saved Load Settings Footer -->
+        <div class="section-title">Saved launch configuration</div>
+        <div class="section-desc">Kuroishi passes these exact flags to Basalt when you click Load or Reload.</div>
+        <div class="card">
+          <div class="saved-row">
+            <div>
+              <div class="saved-name" id="savedModelName">No model selected</div>
+              <div class="saved-flags" id="savedFlagsSummary">kv int8 · ctx 256K · slots 2 · vision dynamic · reserve 2048MiB</div>
+            </div>
+            <div class="pill-actions">
+              <button type="button" class="btn-pill" onclick="switchView('settings')">Edit Settings</button>
+              <button type="button" class="btn-pill" onclick="copyText(currentCommand, 'CLI command copied')">Copy CLI</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 1B. AGENT SESSIONS 3-PANE WORKSPACE ==================== -->
+      <section class="view" id="view-claude">
+        <div class="claude-desktop" id="claudeDesktop" data-left-open="true" data-right-open="true">
+          <!-- Pane 1: Left Project-Grouped Sessions & Agents Rail -->
+          <div class="cd-left-rail" aria-label="Sessions and agents">
+            <div class="cd-rail-top">
+              <div class="cd-seg-pill" role="tablist" aria-label="Left rail view">
+                <button type="button" class="cd-seg-btn active" id="btnRailSessions" role="tab" aria-selected="true" onclick="setClaudeRailMode('sessions')">Sessions</button>
+                <button type="button" class="cd-seg-btn" id="btnRailAgents" role="tab" aria-selected="false" onclick="setClaudeRailMode('agents')">Agents <span class="cd-seg-count" id="railAgentsCount">0</span></button>
+              </div>
+              <button type="button" class="icon-btn sm" title="Refresh sessions and transcript" aria-label="Refresh agent sessions" onclick="fetchClaudeSessions(true)">
+                <svg class="ic-btn" aria-hidden="true"><use href="#ic-refresh"/></svg>
+              </button>
+            </div>
+            <div class="cd-rail-scroll" id="claudeSessionList" aria-label="Project-grouped local coding-agent sessions"></div>
+            <div class="cd-rail-scroll" id="claudeAgentRail" role="listbox" aria-label="Filter conversation by agent" style="display:none;"></div>
+          </div>
+
+          <!-- Pane 2: Center Bare-Canvas Reading Stream -->
+          <div class="cd-center">
+            <div class="cd-center-bar">
+              <div class="cd-center-bar-left">
+                <button type="button" class="icon-btn sm" id="btnToggleLeftRail" title="Toggle sessions sidebar" aria-label="Toggle sessions sidebar" aria-pressed="true" onclick="toggleClaudePane('left')">
+                  <svg class="ic-btn" aria-hidden="true"><use href="#ic-panel-left"/></svg>
+                </button>
+                <div class="cd-breadcrumb">
+                  <svg class="ic-xs cd-crumb-ic" aria-hidden="true"><use href="#ic-folder"/></svg>
+                  <span class="cd-crumb-proj" id="claudeBreadcrumbProj">Agent Sessions</span>
+                  <span class="cd-crumb-sep" aria-hidden="true">/</span>
+                  <span class="cd-crumb-title" id="claudeBreadcrumbTitle">Select a session</span>
+                </div>
+                <span class="cd-agent-filter-chip" id="claudeActiveAgentChip" style="display:none;">
+                  <span id="claudeActiveAgentName"></span>
+                  <button type="button" class="cd-chip-clear" aria-label="Clear agent filter" onclick="selectClaudeAgent('all')">
+                    <svg class="ic-xs" aria-hidden="true"><use href="#ic-close"/></svg>
+                  </button>
+                </span>
+              </div>
+
+              <div class="cd-center-bar-right">
+                <div class="cd-scope-seg" role="group" aria-label="Conversation scope">
+                  <button type="button" class="cd-scope-btn" id="claudeScopeMain" aria-pressed="false" title="Main agent conversation only" onclick="selectClaudeAgent('main')">Main</button>
+                  <button type="button" class="cd-scope-btn active" id="claudeScopeAll" aria-pressed="true" title="All agents and subagent activity" onclick="selectClaudeAgent('all')">All</button>
+                </div>
+                <div class="search-box cd-search">
+                  <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                  <input type="text" id="claudeSearchInput" placeholder="Search..." aria-label="Search agent session messages" oninput="onClaudeSearchInput()" />
+                </div>
+                <button type="button" class="cd-ghost-btn" id="claudeAutoScrollBtn" aria-pressed="true" title="Toggle auto-scroll" onclick="toggleClaudeAutoScroll()">
+                  <span class="as-dot" aria-hidden="true"></span>
+                  <span id="claudeAutoScrollLabel">Auto-scroll</span>
+                </button>
+                <button type="button" class="icon-btn sm" id="btnToggleRightPane" title="Toggle right inspector" aria-label="Toggle right inspector" aria-pressed="true" onclick="toggleClaudePane('right')">
+                  <svg class="ic-btn" aria-hidden="true"><use href="#ic-panel-right"/></svg>
+                </button>
+                <button type="button" class="icon-btn sm" id="btnPanelMenu" popovertarget="claudePanelMenu" title="Inspector panels" aria-label="Configure inspector panels">
+                  <svg class="ic-btn" aria-hidden="true"><use href="#ic-chevron-down"/></svg>
+                </button>
+                <div id="claudePanelMenu" class="cd-panel-menu" popover="auto" role="menu" aria-label="Right inspector panels">
+                  <button type="button" class="cd-menu-item" id="menuToggleTasks" role="menuitemcheckbox" aria-checked="true" onclick="toggleInspectorTasks()">
+                    <svg class="ic-btn" aria-hidden="true"><use href="#ic-list-checks"/></svg>
+                    <span>Tasks</span>
+                    <svg class="ic-xs cd-menu-check" aria-hidden="true"><use href="#ic-check"/></svg>
+                  </button>
+                  <div class="cd-menu-sep"></div>
+                  <button type="button" class="cd-menu-item active" id="menuTabPlan" role="menuitemradio" aria-checked="true" onclick="setInspectorTab('plan')">
+                    <svg class="ic-btn" aria-hidden="true"><use href="#ic-file-text"/></svg>
+                    <span>Plan</span>
+                    <svg class="ic-xs cd-menu-check" aria-hidden="true"><use href="#ic-check"/></svg>
+                  </button>
+                  <button type="button" class="cd-menu-item" id="menuTabDiff" role="menuitemradio" aria-checked="false" onclick="setInspectorTab('diff')">
+                    <svg class="ic-btn" aria-hidden="true"><use href="#ic-file-diff"/></svg>
+                    <span>Diff</span>
+                    <svg class="ic-xs cd-menu-check" aria-hidden="true"><use href="#ic-check"/></svg>
+                  </button>
+                  <button type="button" class="cd-menu-item" id="menuTabMetrics" role="menuitemradio" aria-checked="false" onclick="setInspectorTab('metrics')">
+                    <svg class="ic-btn" aria-hidden="true"><use href="#ic-activity"/></svg>
+                    <span>Metrics</span>
+                    <svg class="ic-xs cd-menu-check" aria-hidden="true"><use href="#ic-check"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="cd-summary-bar" id="claudeSessionSummaryBar" hidden>
+              <div class="cd-summary-metrics">
+                <span class="cd-sum-item" id="csTotalTokensWrap"><span class="cd-sum-k">Total</span><span class="cd-sum-v" id="csTotalTokens">0</span></span>
+                <span class="cd-sum-item" id="csOutTokensWrap"><span class="cd-sum-k">Out</span><span class="cd-sum-v" id="csOutTokens">0</span></span>
+                <span class="cd-sum-item" id="csCacheHitWrap"><span class="cd-sum-k">Cache</span><span class="cd-sum-v" id="csCacheHit">0%</span></span>
+                <span class="cd-sum-item" id="csTimeSpentWrap"><span class="cd-sum-k">Time</span><span class="cd-sum-v" id="csTimeSpent">0s</span></span>
+                <span class="cd-sum-item cd-sum-activity" id="csActivityWrap"><span class="cd-sum-v" id="csActivity"></span></span>
+                <span class="cd-sum-item cd-sum-power" id="csPowerWrap" hidden><span class="cd-sum-k">Session est.</span><span class="cd-sum-v" id="csPowerVal"></span></span>
+              </div>
+              <button type="button" class="cd-sum-copy-btn" id="btnCopySessionSummary" title="Copy session summary as Markdown" onclick="copySessionSummary()">
+                <svg class="ic-xs" aria-hidden="true"><use href="#ic-copy"/></svg>
+                <span>Copy Summary</span>
+              </button>
+            </div>
+
+            <div class="cd-active-strip" id="claudeLivePill" hidden>
+              <span class="dot" aria-hidden="true"></span>
+              <span class="sr-only" id="claudeLiveText">Idle</span>
+              <span class="cd-active-text" id="claudeActivityHeadline"></span>
+            </div>
+
+            <div class="claude-stream-wrap" id="claudeStreamWrap" tabindex="0" aria-label="Claude Code live transcript">
+              <div class="claude-skeleton" id="claudeLoadingSkeleton" style="display:none;" aria-hidden="true">
+                <div class="skel-row user"><div class="skel-bar w45"></div></div>
+                <div class="skel-row asst"><div class="skel-stack"><div class="skel-bar w30"></div><div class="skel-bar w85"></div><div class="skel-bar w65"></div></div></div>
+                <div class="skel-row asst"><div class="skel-stack"><div class="skel-bar w25"></div><div class="skel-bar w75"></div></div></div>
+              </div>
+              <div class="claude-stream" id="claudeStream"></div>
+              <div class="claude-empty-state" id="claudeEmptyState" style="display:none;"></div>
+              <button type="button" class="claude-jump-btn" id="claudeJumpLatestBtn" style="display:none;" onclick="jumpClaudeToLatest()">
+                Jump to latest
+                <svg class="ic-xs" aria-hidden="true"><use href="#ic-arrow-down"/></svg>
+              </button>
+            </div>
+
+            <div class="cd-bottom-bar">
+              <span class="cd-bottom-meta" id="claudeSessionMeta"></span>
+              <div class="cd-bottom-right">
+                <span class="cd-ctx-pill" id="claudeContextChip" style="display:none;">
+                  <span class="cd-ctx-bar" aria-hidden="true"><span class="cd-ctx-fill" id="claudeContextFill"></span></span>
+                  <span id="claudeContextText"></span>
+                </span>
+                <span class="cd-queue-pill" id="claudeQueueChip" style="display:none;"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pane 3: Right Dockable Inspector (Tasks + Plan / Diff / Metrics) -->
+          <div class="cd-right-pane" aria-label="Session inspector">
+            <!-- Top: Tasks (Running + Completed) -->
+            <div class="cd-inspector-section cd-tasks-section" id="inspectorTasksSection">
+              <div class="cd-insp-head">
+                <span class="cd-insp-title">Tasks</span>
+                <span class="cd-insp-badge" id="inspectorTasksCount">0</span>
+                <button type="button" class="icon-btn xs" title="Hide Tasks panel" aria-label="Hide Tasks panel" onclick="toggleInspectorTasks()">
+                  <svg class="ic-xs" aria-hidden="true"><use href="#ic-close"/></svg>
+                </button>
+              </div>
+              <div class="cd-insp-scroll" id="inspectorTasksBody">
+                <div class="cd-insp-empty">No running or completed subagents in this session yet.</div>
+              </div>
+            </div>
+
+            <!-- Bottom: Switchable Plan | Diff | Metrics -->
+            <div class="cd-inspector-section cd-bottom-section" id="inspectorBottomSection">
+              <div class="cd-insp-head">
+                <div class="cd-insp-tabs" role="tablist" aria-label="Inspector view">
+                  <button type="button" class="cd-insp-tab active" id="tabInspPlan" role="tab" aria-selected="true" onclick="setInspectorTab('plan')">Plan</button>
+                  <button type="button" class="cd-insp-tab" id="tabInspDiff" role="tab" aria-selected="false" onclick="setInspectorTab('diff')">Diff <span class="cd-tab-cnt" id="inspectorDiffCount">0</span></button>
+                  <button type="button" class="cd-insp-tab" id="tabInspMetrics" role="tab" aria-selected="false" onclick="setInspectorTab('metrics')">Metrics</button>
+                </div>
+              </div>
+              <div class="cd-plan-pane" id="claudePlanPane">
+                <div class="cd-plan-subbar" id="inspectorPlanSubbar" style="display:none;">
+                  <svg class="ic-xs cd-plan-subic" aria-hidden="true"><use href="#ic-file-text"/></svg>
+                  <span class="cd-plan-source" id="inspectorPlanSource"></span>
+                  <button type="button" class="cd-plan-copy-btn" id="btnCopyPlan" title="Copy plan markdown" onclick="copyInspectorPlan()">
+                    <svg class="ic-xs" aria-hidden="true"><use href="#ic-copy"/></svg>
+                    <span>Copy</span>
+                  </button>
+                </div>
+                <div class="cd-insp-scroll cd-plan-body" id="inspectorPlanBody"></div>
+              </div>
+              <div class="cd-insp-scroll" id="inspectorDiffBody" style="display:none;"></div>
+              <div class="cd-insp-scroll" id="inspectorMetricsBody" style="display:none;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. MODEL HUB VIEW ==================== -->
+      <section class="view" id="view-hub">
+        <div class="page-head">
+          <h1>Model Hub</h1>
+          <span class="hw-chip" id="hubHwSummary">Checking VRAM, RAM &amp; Disk...</span>
+        </div>
+        <p class="page-sub">Browse official <code>jesdga</code> Blackwell packs or search any <code>basalt</code> repository on Hugging Face with live hardware fitment badges.</p>
+
+        <div class="card hub-toolbar-card">
+          <div class="hub-search-row">
+            <div class="search-box wide">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="text" id="hubSearchInput" placeholder="Search Hugging Face basalt models or paste owner/repo (e.g. jesdga/Qwen4-35B-A3B-Basalt)" aria-label="Search Hugging Face models" oninput="clearTimeout(hubSearchTimer); hubSearchTimer=setTimeout(()=>searchHub(false), 320)" onkeydown="if(event.key==='Enter')searchHub(true)" />
+            </div>
+            <div class="pill-actions">
+              <button type="button" class="btn-pill primary" onclick="searchHub(true)">Search HF</button>
+              <button type="button" class="btn-pill" id="btnOpenDirectRepo" onclick="openDirectRepoFromSearch()">Inspect Repo</button>
+              <button type="button" class="btn-pill" onclick="toggleTokenPanel()" id="btnTokenStatus">HF Token</button>
+            </div>
+          </div>
+
+          <div class="token-panel" id="tokenPanel" style="display:none;">
+            <div class="token-row">
+              <input type="password" id="hfTokenInput" placeholder="Optional hf_... token (stored locally only, needed only for gated repos)" aria-label="Hugging Face Token" />
+              <button type="button" class="btn-pill emerald" onclick="saveToken(false)">Save Token</button>
+              <button type="button" class="btn-pill danger" onclick="saveToken(true)">Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Downloads Queue -->
+        <div class="card" id="downloadsCard" style="display:none;">
+          <div class="traffic-toolbar">
+            <span class="card-h">Active &amp; Recent Downloads</span>
+            <span class="m-sub" id="dlFolderSub"></span>
+          </div>
+          <div id="downloadsList" class="downloads-list"></div>
+        </div>
+
+        <!-- Local Models Quick List -->
+        <div class="section-title">Installed in your models folder</div>
+        <div class="section-desc" id="localModelsDirLabel">Scan results from your linked engine models/ folder.</div>
+        <div class="local-models-row" id="localModelsRow"></div>
+
+        <!-- Hub Catalog Grid -->
+        <div class="section-title">Official &amp; Hugging Face Basalt Packs</div>
+        <div class="section-desc">Click any model card to inspect available quantizations, exact file sizes, and recommended picks for your hardware.</div>
+        <div class="hub-grid" id="hubGrid"></div>
+      </section>
+
+      <!-- ==================== 3. WORKLOADS & SETTINGS VIEW ==================== -->
+      <section class="view" id="view-settings">
+        <div class="page-head">
+          <h1>Workloads &amp; Settings</h1>
+        </div>
+        <p class="page-sub">Hardware-aware optimization presets and full Basalt engine flags.</p>
+
+        <!-- Hardware Profile Card -->
+        <div class="card hw-profile-card">
+          <div class="traffic-toolbar">
+            <span class="card-h">Detected Hardware Profile</span>
+            <button type="button" class="btn-pill" onclick="rescanHardware()"><svg class="ic-btn" aria-hidden="true"><use href="#ic-refresh"/></svg>Re-scan Hardware</button>
+          </div>
+          <div class="hw-grid" id="hwDiagGrid"></div>
+        </div>
+
+        <!-- 5 Workload Cards -->
+        <div class="section-title">Workload Optimization Modes</div>
+        <div class="section-desc">Choose a goal below. Kuroishi picks the safest, fastest settings for your graphics card and system memory automatically.</div>
+        <div class="workloads-grid" id="workloadsGrid"></div>
+
+        <!-- Basic Settings -->
+        <div class="section-title">Basic Settings</div>
+        <div class="card">
+          <div class="settings-grid">
+            <div class="field full">
+              <label for="model">Model File (<code>models\*.basalt</code>)</label>
+              <select id="model" onchange="syncPreview()"></select>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="max_context">Context Memory Length</label>
+                <button type="button" class="help-btn sm" interestfor="help-ctx" popovertarget="help-ctx" popovertargetaction="show" aria-label="About context memory length">?</button>
+                <div id="help-ctx" class="help-pop" popover="hint">How much conversation, file history, and tool output the model remembers at once. 256K is ideal for 24 GB graphics cards.</div>
+              </div>
+              <select id="max_context" onchange="syncPreview()">
+                <option value="65536">64K — Fast &amp; Light (65,536 tokens)</option>
+                <option value="131072">128K — Balanced (131,072 tokens)</option>
+                <option value="196608">192K — Extended (196,608 tokens)</option>
+                <option value="262144">256K — Long Coding (Recommended)</option>
+                <option value="524288">512K — Extra Long (24+ GB solo / 32+ GB)</option>
+                <option value="1048576">1M — Ultra Context (24+ GB solo nvfp4 / 48+ GB int8)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="port">Local API Port</label>
+              <input type="number" id="port" min="1024" max="65535" oninput="syncPreview()" />
+              <span class="hint">Default is 8080 (http://127.0.0.1:8080).</span>
+            </div>
+
+            <div class="field full">
+              <div class="label-row">
+                <label class="check-line">
+                  <input type="checkbox" id="basicVisionToggle" checked onchange="onBasicVisionToggle()" />
+                  <span>Enable Image &amp; Screenshot Input</span>
+                </label>
+                <button type="button" class="help-btn sm" interestfor="help-vis-basic" popovertarget="help-vis-basic" popovertargetaction="show" aria-label="About image and screenshot input">?</button>
+                <div id="help-vis-basic" class="help-pop" popover="hint">Lets you paste screenshots into Claude Code, Cline, or Chat using dynamic loading (0 MB idle GPU memory until an image is sent).</div>
+              </div>
+            </div>
+
+            <div class="field full engine-update-field">
+              <div class="eu-settings-head">
+                <div class="eu-ver-badges">
+                  <span class="eu-k">Basalt Engine</span>
+                  <span class="mono-pill" id="settingsEngineInstalledVer">—</span>
+                  <span class="eu-arrow" aria-hidden="true">→</span>
+                  <span class="mono-pill" id="settingsEngineLatestVer">—</span>
+                  <span class="tag" id="settingsEngineUpdateTag">Checking...</span>
+                </div>
+                <div class="pill-actions">
+                  <button type="button" class="btn-pill sm" onclick="checkEngineUpdateNow()">Check</button>
+                  <button type="button" class="btn-pill sm emerald" id="btnSettingsEngineUpdate" style="display:none;" onclick="triggerEngineUpdate()">Update Now</button>
+                </div>
+              </div>
+              <div class="eu-deferred-note" id="settingsEngineDeferredNote" style="display:none;">Deferred while inference is active — will install automatically once idle.</div>
+              <label class="check-line" style="margin-top:6px;">
+                <input type="checkbox" id="chkAutoUpdateEngine" checked onchange="onAutoUpdateToggle(this.checked)" />
+                <span>Auto-update Basalt Engine when idle</span>
+              </label>
+              <span class="hint">Checks GitHub releases automatically; only installs when no request is running, preserving your models.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Electricity Cost Estimator -->
+        <div class="section-title" id="electricitySettingsTitle">Electricity Cost Estimator</div>
+        <div class="card" id="electricitySettingsCard">
+          <div class="settings-grid energy-settings-grid">
+            <div class="field">
+              <label for="cfgElectricityRate">Rate per kWh</label>
+              <input type="number" id="cfgElectricityRate" min="0" max="100" step="0.01" value="0.15" />
+              <span class="hint">Local utility tariff per kilowatt-hour (e.g. 0.15).</span>
+            </div>
+
+            <div class="field">
+              <label for="cfgElectricityCurrency">Currency</label>
+              <input type="text" id="cfgElectricityCurrency" maxlength="4" list="currencyOptions" value="$" />
+              <datalist id="currencyOptions">
+                <option value="$"></option>
+                <option value="€"></option>
+                <option value="£"></option>
+                <option value="฿"></option>
+                <option value="¥"></option>
+              </datalist>
+              <span class="hint">Symbol shown next to cost estimates ($, €, £, ฿, ¥).</span>
+            </div>
+
+            <div class="field">
+              <label for="cfgSystemOverheadW">System Overhead (W)</label>
+              <input type="number" id="cfgSystemOverheadW" min="0" max="500" step="5" value="65" />
+              <span class="hint">Estimated CPU, RAM, NVMe, and fan watts above GPU board power.</span>
+            </div>
+
+            <div class="field">
+              <label for="cfgPsuEfficiency">PSU Efficiency</label>
+              <select id="cfgPsuEfficiency">
+                <option value="0.85">85% (80+ Bronze / Silver)</option>
+                <option value="0.90" selected>90% (80+ Gold — Default)</option>
+                <option value="0.94">94% (80+ Platinum / Titanium)</option>
+                <option value="1.00">100% (No PSU conversion loss)</option>
+              </select>
+              <span class="hint">Wall W = (GPU W + Overhead W) / PSU Efficiency.</span>
+            </div>
+          </div>
+          <div class="energy-settings-foot">
+            <span class="m-sub" id="energySettingsSummary">Integrated from live NVML GPU board power while Basalt is running.</span>
+            <div class="pill-actions">
+              <button type="button" class="btn-pill sm" onclick="saveElectricitySettings()">Save Rate</button>
+              <button type="button" class="btn-pill sm" id="btnResetEnergy" onclick="resetEnergyStats()">Reset Energy</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Advanced Engine Tuning Accordion -->
+        <details class="card advanced-drawer" id="advancedDrawer">
+          <summary class="drawer-summary">Advanced Engine Tuning <span class="m-sub" style="margin-left:auto;">KV precision, slots, VRAM reserve, alias &amp; CLI preview</span></summary>
+          <div class="settings-grid">
+            <div class="field">
+              <label for="alias">API Model Name (--alias)</label>
+              <input type="text" id="alias" oninput="syncPreview()" />
+              <span class="hint">Reported by /v1/models (single-model servers accept any requested name like claude-opus-5-5).</span>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="kv">KV Cache Precision (--kv)</label>
+                <button type="button" class="help-btn sm" interestfor="help-kv" popovertarget="help-kv" popovertargetaction="show" aria-label="About KV cache precision">?</button>
+                <div id="help-kv" class="help-pop" popover="hint"><b>int8</b> gives lossless speed &amp; multi-slot batching on RTX 50-series GPUs. <b>nvfp4</b> / <b>q4_0</b> cut KV VRAM ~50% for solo 1M context. <b>k8v4</b> keeps exact INT8 keys with 4-bit values.</div>
+              </div>
+              <select id="kv" onchange="syncPreview()">
+                <option value="int8">int8 (Recommended — lossless &amp; fast)</option>
+                <option value="nvfp4">nvfp4 (4-bit K/V — solo 512K–1M context)</option>
+                <option value="k8v4">k8v4 (INT8 K + 4-bit V — solo long context)</option>
+                <option value="q4_0">q4_0 (4-bit K/V — solo compact)</option>
+                <option value="fp8">fp8</option>
+                <option value="fp16">fp16 (Highest VRAM use)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="cfgMaxRunning">Concurrent Slots (--max-running)</label>
+                <button type="button" class="help-btn sm" interestfor="help-slots" popovertarget="help-slots" popovertargetaction="show" aria-label="About concurrent slots">?</button>
+                <div id="help-slots" class="help-pop" popover="hint">How many prompts run in parallel. On 24 GB GPUs with v0.7.0 dynamic shared KV pool, <b>2 slots @ 256K</b> gives wider DFlash 2 draft windows (4 rows/slot) and minimal prefill stalls.</div>
+              </div>
+              <select id="cfgMaxRunning" onchange="syncPreview()">
+                <option value="1">1 slot (Single stream — 256K)</option>
+                <option value="2" selected>2 slots (Recommended — 256K Pooled, Best DFlash 2)</option>
+                <option value="3">3 slots</option>
+                <option value="4">4 slots (High concurrency, smaller drafts)</option>
+                <option value="6">6 slots</option>
+                <option value="8">8 slots (Max concurrency)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="cfgPleIo">Per-Layer Embedding I/O (--ple-io)</label>
+                <button type="button" class="help-btn sm" interestfor="help-ple" popovertarget="help-ple" popovertargetaction="show" aria-label="About PLE I/O mode">?</button>
+                <div id="help-ple" class="help-pop" popover="hint"><b>direct</b> (recommended on 32–64 GB RAM) streams PLE from NVMe SSD so ~11 GB RAM stays free for KV conversation caching. <b>ram</b> pins the table in RAM on 96+ GB hosts.</div>
+              </div>
+              <select id="cfgPleIo" onchange="syncPreview()">
+                <option value="direct" selected>SSD Direct (Recommended — Keeps RAM free for KV Cache)</option>
+                <option value="ram">RAM (~11 GB — Best on 96+ GB RAM hosts)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="answer_room">Output Room Reserve (--answer-room)</label>
+                <button type="button" class="help-btn sm" interestfor="help-ans" popovertarget="help-ans" popovertargetaction="show" aria-label="About answer room">?</button>
+                <div id="help-ans" class="help-pop" popover="hint">Reserves space for your final code or text answer so thinking tokens never cut off a reply.</div>
+              </div>
+              <select id="answer_room" onchange="syncPreview()">
+                <option value="16384">16,384 tokens (Recommended)</option>
+                <option value="8192">8,192 tokens</option>
+                <option value="auto">auto (25% of output cap)</option>
+                <option value="32768">32,768 tokens</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="vision">Vision Engine Mode (--vision)</label>
+                <button type="button" class="help-btn sm" interestfor="help-vis" popovertarget="help-vis" popovertargetaction="show" aria-label="About vision engine mode">?</button>
+                <div id="help-vis" class="help-pop" popover="hint"><b>dynamic</b> keeps the vision encoder in system RAM at 0 idle GPU memory and borrows GPU slots only while reading an image.</div>
+              </div>
+              <select id="vision" onchange="onAdvancedVisionChange()">
+                <option value="dynamic">dynamic (0 idle VRAM — Recommended)</option>
+                <option value="cpu">cpu (Zero GPU memory)</option>
+                <option value="0">0 (Always kept on GPU)</option>
+                <option value="off">off (Text only)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="vram_reserve_mib">Windows VRAM Reserve (MiB)</label>
+                <button type="button" class="help-btn sm" interestfor="help-res" popovertarget="help-res" popovertargetaction="show" aria-label="About Windows VRAM reserve">?</button>
+                <div id="help-res" class="help-pop" popover="hint">Headroom saved for Windows desktop graphics so local AI never lags your screen or triggers CUDA timeouts. 2048 MiB is recommended on 24 GB laptops.</div>
+              </div>
+              <input type="number" id="vram_reserve_mib" min="256" max="16384" step="64" oninput="syncPreview()" />
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="conversation_cache_mib">RAM Conversation Cache (MiB)</label>
+                <button type="button" class="help-btn sm" interestfor="help-conv-mib" popovertarget="help-conv-mib" popovertargetaction="show" aria-label="About RAM conversation cache">?</button>
+                <div id="help-conv-mib" class="help-pop" popover="hint">Parks paused subagent KV caches in system RAM (~0.2s restore vs ~16s re-prefill). 8192 MiB recommended on 64 GB RAM; 0 disables.</div>
+              </div>
+              <input type="number" id="conversation_cache_mib" min="0" max="131072" step="1024" value="8192" oninput="syncPreview()" />
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="conversation_cache_slots">Max Parked Conversations</label>
+                <button type="button" class="help-btn sm" interestfor="help-conv-slots" popovertarget="help-conv-slots" popovertargetaction="show" aria-label="About max parked conversations">?</button>
+                <div id="help-conv-slots" class="help-pop" popover="hint">Maximum paused agent conversations kept warm in RAM. 12 is recommended for Ultracode.</div>
+              </div>
+              <input type="number" id="conversation_cache_slots" min="1" max="64" step="1" value="12" oninput="syncPreview()" />
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="cfgConvCacheDiskMib">Disk Conversation Cache (MiB)</label>
+                <button type="button" class="help-btn sm" interestfor="help-conv-disk" popovertarget="help-conv-disk" popovertargetaction="show" aria-label="About disk conversation cache">?</button>
+                <div id="help-conv-disk" class="help-pop" popover="hint">NVMe SSD spill tier (<code>--conversation-cache-disk-mib</code>) for parked KV caches beyond RAM (persists across restarts). 16384 MiB recommended; 0 disables.</div>
+              </div>
+              <input type="number" id="cfgConvCacheDiskMib" min="0" max="131072" step="1024" value="16384" oninput="syncPreview()" />
+            </div>
+
+            <div class="field full">
+              <label class="check-line">
+                <input type="checkbox" id="cfgVramElastic" onchange="syncPreview()" />
+                <span>Fixed Upfront KV (<code>--vram-elastic</code>)</span>
+              </label>
+              <span class="hint">Off = v0.7.0 dynamic shared KV pool (best for 256K multi-slot); On = fixed per-slot KV for v0.6.x.</span>
+            </div>
+
+            <div class="field full">
+              <label class="check-line">
+                <input type="checkbox" id="fit_max_tokens" checked onchange="syncPreview()" />
+                Auto-fit oversized <code>max_tokens</code> (<code>--fit-max-tokens</code>, clamps output cap to remaining context instead of HTTP 400)
+              </label>
+            </div>
+
+            <div class="field full">
+              <label class="check-line">
+                <input type="checkbox" id="resident_experts" onchange="syncPreview()" />
+                Force <code>--resident-experts</code> (leave unchecked so expert cache sizes safely)
+              </label>
+            </div>
+
+            <div class="field full">
+              <label for="extra_args">Extra CLI Flags (optional)</label>
+              <input type="text" id="extra_args" placeholder="e.g. --drafter mtp" oninput="syncPreview()" />
+            </div>
+          </div>
+
+          <div class="cmd-preview" id="cmdPreview">bin\basalt.exe serve ...</div>
+        </details>
+
+        <div class="card">
+          <div class="form-actions" style="padding: 16px 20px;">
+            <button type="button" class="btn-pill emerald" onclick="serverAction('restart'); switchView('api');">Save &amp; Apply (Restart Server)</button>
+            <button type="button" class="btn-pill" onclick="saveOnly()">Save Settings</button>
+            <button type="button" class="btn-pill" onclick="copyText(document.getElementById('cmdPreview').textContent, 'CLI command copied')">Copy CLI</button>
+            <button type="button" class="btn-pill" onclick="openFirstRunWizard(1)">Setup Wizard</button>
+            <button type="button" class="btn-pill" id="btnRestartStudioSettings" title="Restart the Kuroishi backend to load updates" onclick="restartStudio()"><svg class="ic-btn" aria-hidden="true"><use href="#ic-refresh"/></svg>Restart Kuroishi</button>
+          </div>
+          <p class="legal-disclaimer settings-disclaimer">Kuroishi (MIT) — independent community companion for <a class="link-inline" href="https://github.com/jesdga95/basalt" target="_blank" rel="noopener">jesdga95/basalt</a>. Unaffiliated with Basalt, Anthropic, or NVIDIA.</p>
+        </div>
+      </section>
+
+      <!-- ==================== 4. ENGINE CONSOLE VIEW ==================== -->
+      <section class="view" id="view-console">
+        <div class="page-head">
+          <h1>Engine Console</h1>
+        </div>
+        <p class="page-sub">Live UTF-8 stdout/stderr stream from your linked <code>basalt.exe</code> engine process.</p>
+        <div class="card">
+          <div class="traffic-toolbar">
+            <div class="toolbar-left">
+              <label class="check-line" style="font-size:12.5px;">
+                <input type="checkbox" id="autoScroll" checked /> Auto-scroll to bottom
+              </label>
+              <div class="search-box">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="text" id="consoleFilter" placeholder="Filter console lines" aria-label="Filter console lines" oninput="renderLogs(true)" />
+              </div>
+            </div>
+            <div class="pill-actions">
+              <button type="button" class="btn-pill" onclick="clearLogs()">Clear Console</button>
+            </div>
+          </div>
+          <div class="console-box" id="consoleBox"></div>
+        </div>
+      </section>
+
+      <!-- ==================== 5. LEARN & FIX VIEW ==================== -->
+      <section class="view" id="view-learn">
+        <div class="page-head">
+          <h1>Learn &amp; Fix</h1>
+        </div>
+        <p class="page-sub">1-click auto-remediation for common Basalt &amp; Windows issues, plus plain-English reference guides.</p>
+
+        <div class="section-title">1-Click Troubleshooting Fixes</div>
+        <div class="fix-grid">
+          <div class="card fix-card">
+            <div class="fix-head">
+              <h3>400 Context Window / Oversized max_tokens</h3>
+              <span class="tag err">--fit-max-tokens</span>
+            </div>
+            <p>Happens when clients like Claude Code send <code>max_tokens=128000</code> and <code>prompt + max_tokens</code> exceeds local context, triggering HTTP 400 and compaction loops.</p>
+            <button type="button" class="btn-pill emerald" onclick="runAutoFix('context_overflow')">1-Click Fix: Enable --fit-max-tokens</button>
+          </div>
+
+          <div class="card fix-card">
+            <div class="fix-head">
+              <h3>KV pool has no room / loan still out</h3>
+              <span class="tag err">KV OOM / Loan Crash</span>
+            </div>
+            <p>Happens when open desktop GPU apps shrink free VRAM below the reserve, triggering <code>the KV pool has no room</code> or <code>elastic KV: a prompt's loan is still out</code>.</p>
+            <button type="button" class="btn-pill emerald" onclick="runAutoFix('kv_no_room')">1-Click Fix: Enable --vram-elastic + Safe Reserve</button>
+          </div>
+
+          <div class="card fix-card">
+            <div class="fix-head">
+              <h3>400 Vision / Image Input Rejected</h3>
+              <span class="tag warn">--vision off</span>
+            </div>
+            <p>Clients like Claude Code or Cline receive HTTP 400 when attaching screenshots if vision support was disabled.</p>
+            <button type="button" class="btn-pill emerald" onclick="runAutoFix('vision_400')">1-Click Fix: Enable --vision dynamic</button>
+          </div>
+
+          <div class="card fix-card">
+            <div class="fix-head">
+              <h3>Slow WDDM Paging / Device Wait Timeout</h3>
+              <span class="tag err">driver code 2 / timeout</span>
+            </div>
+            <p>Packing VRAM within &lt;1.2 GiB on a display-attached Windows GPU triggers WDDM paging and Basalt's 2s CUDA kernel wait guard.</p>
+            <button type="button" class="btn-pill emerald" onclick="runAutoFix('wddm_paging')">1-Click Fix: Enforce int8 + &ge;1600 MiB Reserve</button>
+          </div>
+
+          <div class="card fix-card">
+            <div class="fix-head">
+              <h3>Windows cp874 UnicodeEncodeError</h3>
+              <span class="tag warn">Non-UTF8 Codepage</span>
+            </div>
+            <p>Thai/localized Windows consoles default to <code>cp874</code> and crash Python when printing Unicode box symbols or emojis.</p>
+            <button type="button" class="btn-pill emerald" onclick="runAutoFix('cp874_utf8')">Verify UTF-8 Guard &amp; Reload</button>
+          </div>
+        </div>
+
+        <div class="section-title">Quantization &amp; Precision Cheat Sheet</div>
+        <div class="card glossary-card">
+          <div class="glossary-grid">
+            <div class="g-item">
+              <h4>NVFP4 / MXFP4</h4>
+              <p>Native 4-bit floating-point formats executed directly on RTX 50-series Blackwell tensor cores. Highest speed and quality per GiB.</p>
+            </div>
+            <div class="g-item">
+              <h4>IQ3_S / IQ4_XS / Q4_K_M</h4>
+              <p>Integer &amp; importance quantizations used for massive MoE models (like Qwen3.8-Flash-Next) to split layers across VRAM and system RAM.</p>
+            </div>
+            <div class="g-item">
+              <h4>KV Cache: int8 vs k8v4 vs fp16</h4>
+              <p><b>int8</b> gives peak throughput on RTX 5090. <b>k8v4</b> shrinks V vectors to squeeze extra context at slight overhead. <b>fp16</b> uses double VRAM.</p>
+            </div>
+            <div class="g-item">
+              <h4>Telemetry: TTFT, dl, acc%, Hit%</h4>
+              <p><b>TTFT</b>: wait before first token. <b>acc%</b> &amp; <b>dl</b>: speculative draft accuracy &amp; tokens/step. <b>VRAM Hit%</b>: experts served without PCIe transfer.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ==================== MODAL: QUANTIZATION & FILE PICKER ==================== -->
+  <dialog id="repoModal" class="modal-dialog" closedby="any" aria-labelledby="repoModalTitle">
+    <div class="modal-head">
+      <div>
+        <h1 id="repoModalTitle">Model Repository</h1>
+        <p id="repoModalSub" class="m-sub"></p>
+      </div>
+      <button type="button" class="icon-btn" commandfor="repoModal" command="close" aria-label="Close repository dialog"><svg class="ic-btn" aria-hidden="true"><use href="#ic-close"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div id="repoFilesState" class="m-sub" style="margin-bottom:10px;">Loading files from Hugging Face...</div>
+      <div id="repoFilesList" class="repo-files-list"></div>
+    </div>
+    <div class="modal-foot">
+      <span class="m-sub" id="repoModalDiskNote"></span>
+      <button type="button" class="btn-pill" commandfor="repoModal" command="close">Close</button>
+    </div>
+  </dialog>
+
+  <!-- ==================== MODAL: ENGINE SETUP ==================== -->
+  <dialog id="engineModal" class="modal-dialog" closedby="any" aria-labelledby="engineModalTitle">
+    <div class="modal-head">
+      <div>
+        <h1 id="engineModalTitle">Basalt Engine Setup</h1>
+        <p class="m-sub">Link an existing Basalt folder or download the latest official Windows/Linux release from GitHub.</p>
+      </div>
+      <div class="pill-actions">
+        <button type="button" class="btn-pill sm" onclick="document.getElementById('engineModal').close(); openFirstRunWizard(1);">Setup Wizard</button>
+        <button type="button" class="icon-btn" commandfor="engineModal" command="close" aria-label="Close engine setup dialog"><svg class="ic-btn" aria-hidden="true"><use href="#ic-close"/></svg></button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="wizard-block engine-ver-card">
+        <div class="eu-modal-top">
+          <div class="eu-ver-badges">
+            <span class="eu-k">Installed</span>
+            <span class="mono-pill" id="engineInstalledVer">—</span>
+            <span class="eu-k" style="margin-left:6px;">Latest</span>
+            <span class="mono-pill" id="engineLatestVer">—</span>
+            <span class="tag" id="engineUpdateTag">Checking...</span>
+          </div>
+          <div class="pill-actions">
+            <button type="button" class="btn-pill sm" id="btnCheckEngineUpdate" onclick="checkEngineUpdateNow()">Check</button>
+            <button type="button" class="btn-pill sm emerald" id="btnEngineUpdateNow" style="display:none;" onclick="triggerEngineUpdate()">Update Now</button>
+          </div>
+        </div>
+        <div class="eu-modal-meta">
+          <span class="m-sub" id="engineUpdateNote">Checks GitHub releases automatically when idle.</span>
+          <a class="link-inline" id="engineReleaseLink" href="https://github.com/jesdga95/basalt/releases" target="_blank" rel="noopener" style="display:none;">Release notes</a>
+        </div>
+        <label class="check-line" style="margin-top:8px;">
+          <input type="checkbox" id="chkAutoUpdateEngineModal" checked onchange="onAutoUpdateToggle(this.checked)" />
+          <span>Auto-update Basalt Engine when idle</span>
+        </label>
+        <div class="m-sub" style="margin-top:2px;">Checks GitHub releases automatically; only installs when no request is running, preserving your models.</div>
+      </div>
+
+      <div class="wizard-block">
+        <h3>Detected Installations</h3>
+        <div id="engineCandidatesList" class="candidates-list"></div>
+      </div>
+
+      <div class="wizard-block">
+        <h3>Link Existing Folder</h3>
+        <div class="token-row">
+          <input type="text" id="enginePathInput" placeholder="e.g. C:\basalt or ~/basalt" aria-label="Basalt engine folder path" />
+          <button type="button" class="btn-pill" onclick="browseEngineFolder()">Browse...</button>
+          <button type="button" class="btn-pill primary" onclick="linkEngineFromInput()">Link Folder</button>
+        </div>
+      </div>
+
+      <div class="wizard-block">
+        <h3>1-Click Install Official Release</h3>
+        <p class="m-sub" id="latestReleaseInfo">Checking <code>jesdga95/basalt</code> latest release...</p>
+        <div class="token-row" style="margin-top:8px;">
+          <input type="text" id="engineInstallTarget" placeholder="Target directory" aria-label="Target installation folder" />
+          <button type="button" class="btn-pill emerald" id="btnInstallEngine" onclick="installLatestEngine()">Download &amp; Extract</button>
+        </div>
+        <div id="installProgressWrap" style="display:none; margin-top:10px;">
+          <div class="bar-track"><div class="bar-fill" id="installProgressBar"></div></div>
+          <div class="m-sub" id="installProgressText" style="margin-top:5px;"></div>
+        </div>
+      </div>
+
+      <p class="legal-disclaimer">Kuroishi (MIT) — independent community companion for <a class="link-inline" href="https://github.com/jesdga95/basalt" target="_blank" rel="noopener">jesdga95/basalt</a>. Unaffiliated with Basalt, Anthropic, or NVIDIA.</p>
+    </div>
+    <div class="modal-foot">
+      <span class="m-sub" id="engineModalStatus"></span>
+      <button type="button" class="btn-pill" commandfor="engineModal" command="close">Done</button>
+    </div>
+  </dialog>
+
+  <!-- ==================== MODAL: 4-STEP FIRST-RUN SETUP WIZARD ==================== -->
+  <dialog id="firstRunWizard" class="modal-dialog wizard-dialog" closedby="any" aria-labelledby="firstRunWizardTitle">
+    <div class="modal-head">
+      <div class="wiz-brand-head">
+        <span class="brand-mark" aria-hidden="true">
+          <svg class="ic-sm" aria-hidden="true"><use href="#ic-kuroishi"/></svg>
+        </span>
+        <div>
+          <h1 id="firstRunWizardTitle">Welcome to Kuroishi (黒石)</h1>
+          <p class="m-sub">4-step setup for local NVIDIA Blackwell inference with Basalt.</p>
+        </div>
+      </div>
+      <button type="button" class="icon-btn" onclick="dismissFirstRunWizard()" aria-label="Close setup wizard"><svg class="ic-btn" aria-hidden="true"><use href="#ic-close"/></svg></button>
+    </div>
+
+    <div class="wiz-stepper" role="tablist" aria-label="Setup steps">
+      <button type="button" class="wiz-step-tab active" id="wizTab1" role="tab" aria-selected="true" onclick="setWizardStep(1)"><span class="wiz-step-num">1</span><span>Preflight</span></button>
+      <button type="button" class="wiz-step-tab" id="wizTab2" role="tab" aria-selected="false" onclick="setWizardStep(2)"><span class="wiz-step-num">2</span><span>Basalt Engine</span></button>
+      <button type="button" class="wiz-step-tab" id="wizTab3" role="tab" aria-selected="false" onclick="setWizardStep(3)"><span class="wiz-step-num">3</span><span>Starter Model</span></button>
+      <button type="button" class="wiz-step-tab" id="wizTab4" role="tab" aria-selected="false" onclick="setWizardStep(4)"><span class="wiz-step-num">4</span><span>Launch &amp; Connect</span></button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Step 1: System Preflight -->
+      <div class="wiz-pane" id="wizStep1">
+        <div class="alert-banner err" id="wizBlackwellWarn" style="display:none;" role="alert">
+          <div>
+            <strong>NVIDIA Blackwell GPU required (sm_120 / sm_121)</strong>
+            <span id="wizBlackwellWarnText">Basalt executes native NVFP4/MXFP4 kernels for NVIDIA Blackwell GPUs (RTX 50-series, RTX PRO Blackwell, DGX Spark) and does not run on RTX 40/30/20, AMD, or Apple Silicon.</span>
+          </div>
+        </div>
+        <div class="wiz-section-top">
+          <h3>System Preflight Checklist</h3>
+          <button type="button" class="btn-pill sm" onclick="refreshPreflight(true)"><svg class="ic-btn" aria-hidden="true"><use href="#ic-refresh"/></svg>Re-check</button>
+        </div>
+        <div class="wiz-check-list" id="wizPreflightList">
+          <div class="m-sub">Running hardware, CUDA 13, driver, and Python checks...</div>
+        </div>
+      </div>
+
+      <!-- Step 2: Install or Link Basalt Engine -->
+      <div class="wiz-pane" id="wizStep2" style="display:none;">
+        <div class="wiz-section-top">
+          <h3>Basalt Inference Engine</h3>
+          <span class="tag" id="wizEngineState">Checking...</span>
+        </div>
+        <p class="m-sub" style="margin-bottom:10px;">Link an existing Basalt installation or download the latest official Windows/Linux release directly from <code>jesdga95/basalt</code>.</p>
+        <div id="wizEngineCandidates" class="candidates-list" style="margin-bottom:12px;"></div>
+        <div class="wiz-install-box">
+          <div>
+            <div class="wiz-install-title">1-Click Official Release Download</div>
+            <div class="m-sub" id="wizLatestReleaseInfo">Checking latest <code>jesdga95/basalt</code> release...</div>
+          </div>
+          <div class="pill-actions">
+            <button type="button" class="btn-pill emerald" id="wizBtnInstallEngine" onclick="installEngineFromWizard()">Download Latest Basalt</button>
+            <button type="button" class="btn-pill sm" onclick="document.getElementById('firstRunWizard').close(); openEngineWizard();">Link Custom Folder</button>
+          </div>
+        </div>
+        <div id="wizInstallProgressWrap" style="display:none; margin-top:10px;">
+          <div class="bar-track"><div class="bar-fill" id="wizInstallProgressBar"></div></div>
+          <div class="m-sub" id="wizInstallProgressText" style="margin-top:5px;"></div>
+        </div>
+      </div>
+
+      <!-- Step 3: Starter Model -->
+      <div class="wiz-pane" id="wizStep3" style="display:none;">
+        <div class="wiz-section-top">
+          <h3>Pick a Starter Model</h3>
+          <span class="tag" id="wizModelState">Checking local models...</span>
+        </div>
+        <p class="m-sub" style="margin-bottom:10px;">Curated <code>.basalt</code> packs scored against your detected VRAM and system RAM. Downloads are resumable.</p>
+        <div id="wizStarterModelsList" class="wiz-models-list"></div>
+        <div id="wizDownloadsList" class="downloads-list" style="margin-top:10px;"></div>
+      </div>
+
+      <!-- Step 4: Launch & Connect -->
+      <div class="wiz-pane" id="wizStep4" style="display:none;">
+        <div class="wiz-launch-card">
+          <div>
+            <div class="wiz-install-title" id="wizPresetName">Recommended Workload Preset</div>
+            <div class="m-sub" id="wizPresetSummary">Auto-tuned for your Blackwell GPU &amp; RAM.</div>
+            <div class="mono-pill" id="wizLaunchModelName" style="margin-top:6px; display:inline-block;">No local model selected yet</div>
+          </div>
+          <div class="pill-actions">
+            <span class="tag" id="wizLaunchStatus">Stopped</span>
+            <button type="button" class="btn-pill emerald" id="wizBtnLaunch" onclick="launchFromWizard()">Load Model</button>
+          </div>
+        </div>
+
+        <div class="wiz-section-top" style="margin-top:14px;">
+          <h3>Connect Your Client</h3>
+          <div class="sub-tabs">
+            <button type="button" class="sub-tab active" id="wizConnClaude" onclick="setWizardConnectTab('claude')">Claude Code</button>
+            <button type="button" class="sub-tab" id="wizConnAgents" onclick="setWizardConnectTab('agents')">Codex / Cline / Roo</button>
+            <button type="button" class="sub-tab" id="wizConnApi" onclick="setWizardConnectTab('api')">OpenAI / Anthropic API</button>
+          </div>
+        </div>
+        <div class="code-card" style="max-width:100%;">
+          <div class="code-body">
+            <button type="button" class="copy-float" onclick="copyWizardSnippet()">Copy</button>
+            <pre class="code-pre" id="wizConnCode"></pre>
+          </div>
+        </div>
+        <p class="legal-disclaimer" style="margin-top:10px;">Local API runs strictly on <code>127.0.0.1</code>. Kuroishi (MIT) is an independent community companion for <code>jesdga95/basalt</code> — unaffiliated with Basalt, Anthropic, or NVIDIA.</p>
+      </div>
+    </div>
+
+    <div class="modal-foot">
+      <button type="button" class="btn-pill sm" id="wizBtnSkip" onclick="dismissFirstRunWizard()">Skip for now</button>
+      <div class="pill-actions">
+        <button type="button" class="btn-pill" id="wizBtnBack" style="display:none;" onclick="wizardStepDelta(-1)">Back</button>
+        <button type="button" class="btn-pill primary" id="wizBtnNext" onclick="wizardStepDelta(1)">Next</button>
+        <button type="button" class="btn-pill emerald" id="wizBtnFinish" style="display:none;" onclick="finishFirstRunWizard()">Finish</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ==================== MODAL: IMAGE PREVIEW LIGHTBOX ==================== -->
+  <dialog id="imageLightbox" class="lightbox-dialog" closedby="any" aria-labelledby="lightboxTitle">
+    <div class="lightbox-head">
+      <div class="lightbox-title-wrap">
+        <svg class="ic-btn" aria-hidden="true"><use href="#ic-image"/></svg>
+        <div>
+          <h1 id="lightboxTitle">Image Preview</h1>
+          <div class="lightbox-meta" id="lightboxMeta"></div>
+        </div>
+      </div>
+      <button type="button" class="icon-btn lightbox-close" commandfor="imageLightbox" command="close" aria-label="Close image preview" autofocus>
+        <svg class="ic-btn" aria-hidden="true"><use href="#ic-close"/></svg>
+      </button>
+    </div>
+    <div class="lightbox-stage">
+      <img id="lightboxImg" alt="Preview" decoding="async" />
+    </div>
+    <div class="lightbox-foot">
+      <span>Press Esc or click outside to close</span>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

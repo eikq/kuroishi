@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kuroishi"
+version = "1.0.0"
+description = "Weightless, 0-VRAM desktop companion, 1-click installer, and coding-agent monitor for the Basalt Blackwell LLM engine"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = []
+keywords = ["basalt", "blackwell", "llm", "local-ai", "claude-code", "inference", "nvfp4"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Web Environment",
+    "Intended Audience :: Developers",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.urls]
+Homepage = "https://github.com/eikq/kuroishi"
+Repository = "https://github.com/eikq/kuroishi"
+Issues = "https://github.com/eikq/kuroishi/issues"
+Upstream-Engine = "https://github.com/jesdga95/basalt"
+
+[project.scripts]
+kuroishi = "kuroishi.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+kuroishi = ["ui/*", "assets/*"]
