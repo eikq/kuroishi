@@ -13,14 +13,14 @@ if (-not (Test-Path $vbsPath)) {
 }
 
 $desktop = [Environment]::GetFolderPath("Desktop")
-$lnkPath = Join-Path $desktop "Kuroishi.lnk"
+$lnkPath = Join-Path $desktop "Kuroishi Studio.lnk"
 
 $wsh = New-Object -ComObject WScript.Shell
 $shortcut = $wsh.CreateShortcut($lnkPath)
 $shortcut.TargetPath = "wscript.exe"
 $shortcut.Arguments = "`"$vbsPath`""
 $shortcut.WorkingDirectory = $repoDir
-$shortcut.Description = "Kuroishi — Local Blackwell Companion for Basalt"
+$shortcut.Description = "Kuroishi Studio — Local Blackwell Companion for Basalt"
 if (Test-Path $iconPath) {
     $shortcut.IconLocation = "$iconPath,0"
 }

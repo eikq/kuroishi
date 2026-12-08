@@ -1,6 +1,6 @@
-# Kuroishi (黒石)
+# Kuroishi Studio (黒石)
 
-**Weightless, 0-VRAM desktop companion, 1-click installer, and coding-agent monitor for the Basalt Blackwell LLM engine.**
+**Weightless, 0-VRAM desktop studio, 1-click installer, and coding-agent monitor for the Basalt Blackwell LLM engine.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10–3.14](https://img.shields.io/badge/Python-3.10%E2%80%933.14-3776AB.svg)](pyproject.toml)

@@ -130,7 +130,7 @@ class TestLiveHttpSecurity(unittest.TestCase):
         status, _, raw = self._req("GET", "/api/health")
         self.assertEqual(status, 200)
         data = json.loads(raw)
-        self.assertEqual(data["app"], "Kuroishi")
+        self.assertEqual(data["app"], "Kuroishi Studio")
         self.assertTrue(data["ok"])
 
         status, _, raw = self._req("GET", "/api/preflight")
