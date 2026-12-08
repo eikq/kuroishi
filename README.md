@@ -13,6 +13,10 @@
 
 ## App Preview
 
+### Live Agent Sessions Monitor (Claude Code Chat, Tool Calls, Session Summary & Live Code Diffs)
+
+![Kuroishi Studio Agent Sessions Monitor](docs/screenshots/agent-sessions-dark.png)
+
 | 5-Step Guided Setup — Pick Your Work & Auto-Tuning | Pure-White Light Mode — Live Dashboard & Telemetry |
 | :---: | :---: |
 | ![Kuroishi Studio 5-Step Guided Setup Wizard](docs/screenshots/setup-wizard-work.png) | ![Kuroishi Studio Light Dashboard](docs/screenshots/dashboard-light.png) |
